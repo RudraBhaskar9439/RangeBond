@@ -3,6 +3,18 @@ import { act } from 'react';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import proof from '../src/proof.json';
 
+vi.mock('lightweight-charts', () => ({
+  CandlestickSeries: 'candles',
+  HistogramSeries: 'volume',
+  LineSeries: 'line',
+  createChart: () => ({
+    addSeries: () => ({ setData() {}, priceScale: () => ({ applyOptions() {} }) }),
+    subscribeCrosshairMove() {},
+    timeScale: () => ({ fitContent() {} }),
+    remove() {}
+  })
+}));
+
 const rpc = vi.hoisted(() => ({
   readRound: vi.fn(),
   blockTime: vi.fn(),

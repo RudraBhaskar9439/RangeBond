@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { actionsFor, addressOf, dollars, errorMessage, PHASES, shortAddress, targetTick } from './model.js';
 import { blockTime, connect, createTrial, EXPLORER, labels, performAction, readRound } from './network.js';
+import { MarketWorkspace } from './terminal.jsx';
 import proof from './proof.json';
 import './style.css';
 
@@ -280,8 +281,8 @@ function App() {
         {loadError && round && <p className="source-warning" role="status">
           {receipt ? 'Showing the recorded on-chain result while the RPC is unavailable.' : 'The last result is visible. Refresh the round to re-enable wallet actions.'}
         </p>}
-        <div className="dashboard" aria-busy={!round && !loadError}>
-          <section className="panel compare" aria-labelledby="comparison-title">
+        <MarketWorkspace address={selected} round={liveRound} revision={updated} loading={!round && !loadError}
+          comparison={<section className="panel compare" aria-labelledby="comparison-title">
             <div className="panel-head"><div>
               <span className="section-label">{receipt ? 'Completed demo' : 'Vault comparison'}</span>
               <h2 id="comparison-title">Range performance</h2>
@@ -292,8 +293,8 @@ function App() {
               {round && <button type="button" className="link-button" onClick={shareRound}>Copy trial link</button>}
             </div>
             {shareStatus && <div className="share-result"><p role="status">{shareStatus}</p><input aria-label="Trial link" value={roundLink.href} readOnly onFocus={event => event.currentTarget.select()}/></div>}
-          </section>
-          <section className="panel settlement" aria-labelledby="settlement-title">
+          </section>}
+          settlement={<section className="panel settlement" aria-labelledby="settlement-title">
             <div className="panel-head"><div><span className="section-label">Curator bond</span><h2 id="settlement-title">Settlement</h2></div><span className="settle-symbol" aria-hidden="true">↔</span></div>
             {round?.phase === 3 ? <>
               <div className="payout"><strong>{dollars(round.payment)}</strong><span>demo USDC</span></div>
@@ -307,8 +308,8 @@ function App() {
             </div>}
             {available.includes('refreshQuote') && <p className="helper quote-help">If the reference quote is stale, refresh the v3 market. Its price uses a 60-second observation window.</p>}
             {!session && !receipt && <button className="secondary" onClick={openWallet} disabled={busy}>Connect to manage trial <IconArrow /></button>}
-          </section>
-        </div>
+          </section>}
+        />
         {receipt && <section className="activity panel" aria-labelledby="activity-title">
           <div className="activity-heading"><h2 id="activity-title">On-chain activity</h2><span>Unichain Sepolia</span></div>
           {[[receipt.rebalance,'Range moved'],[receipt.settlement,'Round settled'],[receipt.payee_claim,'Payout claimed']].map(([tx,label]) =>
@@ -321,7 +322,10 @@ function App() {
         </section>}
       </>}
     </main>
-    <footer className="site-footer"><span>RangeBond</span><span>Uniswap v4 · Testnet assets</span></footer>
+    <footer className="site-footer">
+      <span>RangeBond · Uniswap v4 testnet</span>
+      <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView Lightweight Charts™ · Copyright © 2025 TradingView, Inc.</a>
+    </footer>
   </>;
 }
 

@@ -4,7 +4,7 @@ export default defineConfig({
   build: {
     target: 'es2022',
     rollupOptions: {
-      output: { manualChunks: { react: ['react', 'react-dom/client'] } }
+      output: { manualChunks: { react: ['react', 'react-dom/client'], charts: ['lightweight-charts'] } }
     }
   },
   test: {

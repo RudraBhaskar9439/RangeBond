@@ -1,0 +1,245 @@
+{
+  "0xc546c8fe20a3b9a8d1c9e8946513efec3d2fd3dd": {
+    "poolId": "0xa6ce25455f9691cd344678486948d497b9a86e85c21437f3d5156cac1a183c86",
+    "fromBlock": 68643403,
+    "toBlock": 68643659,
+    "openingPrice": 2006.2497237298217,
+    "spot": 2006.2497237298217,
+    "trades": [
+      {
+        "time": 1795495835,
+        "hash": "0x4e301209c6b854f8b2598ac5bda02d2dac404d8f9dfd3b0fe7ae06e4f9fdcf91",
+        "index": 0,
+        "side": "Sell",
+        "spot": 1994.248864000375,
+        "execution": 1994.2395726964821,
+        "volume": 15429.030228
+      },
+      {
+        "time": 1795495838,
+        "hash": "0x1e1fbe82fac0fb71e10a1ce3d111ff42e371f082d95e527c440fef3b446a6552",
+        "index": 0,
+        "side": "Buy",
+        "spot": 2018.3228014441177,
+        "execution": 2012.2865835428229,
+        "volume": 30997.406949
+      },
+      {
+        "time": 1795495841,
+        "hash": "0xeb7b5abdb9b3546ae6ce38347e6da26512af7e91dd32be8adca4eede7c622347",
+        "index": 3,
+        "side": "Sell",
+        "spot": 1994.248864000375,
+        "execution": 2000.2309745461919,
+        "volume": 30904.414727
+      },
+      {
+        "time": 1795495844,
+        "hash": "0xbbe6774de77170b40aaf4b51d644c501bb0de7a6224366c8cec7e2d81a80ca22",
+        "index": 0,
+        "side": "Buy",
+        "spot": 2018.3228014441177,
+        "execution": 2012.2865835428229,
+        "volume": 30997.406949
+      },
+      {
+        "time": 1795495847,
+        "hash": "0xb2ae4bb77af17c414b5a6a1a3ae9cde61938366bfbc0f38b7f818f2b5b91a3aa",
+        "index": 0,
+        "side": "Sell",
+        "spot": 1994.248864000375,
+        "execution": 2000.2309745461919,
+        "volume": 30904.414727
+      },
+      {
+        "time": 1795495850,
+        "hash": "0x4b3d41f014aecfc257ee1df638b753744b8933ec02ae8c16cecb58d5a730d57d",
+        "index": 2,
+        "side": "Buy",
+        "spot": 2018.3228014441177,
+        "execution": 2012.2865835428229,
+        "volume": 30997.406949
+      },
+      {
+        "time": 1795495854,
+        "hash": "0x295cdccfdc72f9855395e2838a0f48647fff4d00c8606fbc6b65cfd0a6edcb52",
+        "index": 0,
+        "side": "Sell",
+        "spot": 1994.248864000375,
+        "execution": 2000.2309745461919,
+        "volume": 30904.414727
+      },
+      {
+        "time": 1795495857,
+        "hash": "0xa06936680dafca3f0491f118f4a01cf58d9d39917d63fca75081a3c93c4f5728",
+        "index": 0,
+        "side": "Buy",
+        "spot": 2018.3228014441177,
+        "execution": 2012.2865835428229,
+        "volume": 30997.406949
+      },
+      {
+        "time": 1795495860,
+        "hash": "0x1f7cf8221d64962e6179dcfebfa6409476c56bce780f8e413fd0e44fc15ad0d6",
+        "index": 0,
+        "side": "Sell",
+        "spot": 1994.248864000375,
+        "execution": 2000.2309745461919,
+        "volume": 30904.414727
+      },
+      {
+        "time": 1795495863,
+        "hash": "0xbec51dee903a0198d79178cab714c6a619cf7a585855b4d2176c08ac75043f48",
+        "index": 0,
+        "side": "Buy",
+        "spot": 2018.3228014441177,
+        "execution": 2012.2865835428229,
+        "volume": 30997.406949
+      },
+      {
+        "time": 1795495867,
+        "hash": "0x6ca6b43ad5d817730ad4feae3607599291117cacf26028555aa1f4493e2286e5",
+        "index": 0,
+        "side": "Sell",
+        "spot": 1994.248864000375,
+        "execution": 2000.2309745461919,
+        "volume": 30904.414727
+      },
+      {
+        "time": 1795495871,
+        "hash": "0x7bbe32c5cf0fff7c966e0f26cb32c0c80cede54f2a1c4c5dd6d50c14eb439be8",
+        "index": 0,
+        "side": "Buy",
+        "spot": 2018.3228014441177,
+        "execution": 2012.2865835428229,
+        "volume": 30997.406949
+      },
+      {
+        "time": 1795495874,
+        "hash": "0x2275d2522b9d5406cbeac94a618122a85aea4cf907a57905cc07946f7dc1ec4a",
+        "index": 0,
+        "side": "Sell",
+        "spot": 1994.248864000375,
+        "execution": 2000.2309745461919,
+        "volume": 30904.414727
+      },
+      {
+        "time": 1795495877,
+        "hash": "0x712da0b3c0a68dc6caaadf3ccaa49594fa8b37aa494b19501146c82f0614c95f",
+        "index": 0,
+        "side": "Buy",
+        "spot": 2018.3228014441177,
+        "execution": 2012.2865835428229,
+        "volume": 30997.406949
+      },
+      {
+        "time": 1795495880,
+        "hash": "0xcca7b1fe7beb765a5d22ee0235e2d49639b7aef6d0641c07b1bfc25793d05905",
+        "index": 0,
+        "side": "Sell",
+        "spot": 1994.248864000375,
+        "execution": 2000.2309745461919,
+        "volume": 30904.414727
+      },
+      {
+        "time": 1795495883,
+        "hash": "0x892b6419c851d9329ae1d6b2be87c9dd5c05c964d0a7e0c16821c7fcea163826",
+        "index": 0,
+        "side": "Buy",
+        "spot": 2018.3228014441177,
+        "execution": 2012.2865835428229,
+        "volume": 30997.406949
+      },
+      {
+        "time": 1795495886,
+        "hash": "0x35b5b863a9ec6d50789f1b2a9633c03770e61fe3cbc945a1ecc408075b43168e",
+        "index": 5,
+        "side": "Sell",
+        "spot": 2006.2497237298217,
+        "execution": 2006.2403765587494,
+        "volume": 15475.384498
+      }
+    ]
+  },
+  "0xae4ea57cbe90c76915527d02481c3fb0d5c6eaee": {
+    "poolId": "0x6f1c8e91d351741448fd53939f6a95d1101df5018f963f82355789510b18a7ce",
+    "fromBlock": 68643784,
+    "toBlock": 68644001,
+    "openingPrice": 2006.2497237298217,
+    "spot": 1900.790533707393,
+    "trades": [
+      {
+        "time": 1795496215,
+        "hash": "0xb7de025528460ebeae665b715306b55a60e3d13651ed0a7f4470883145dd152f",
+        "index": 0,
+        "side": "Sell",
+        "spot": 1994.248864000375,
+        "execution": 1994.2395726964821,
+        "volume": 15429.030228
+      },
+      {
+        "time": 1795496218,
+        "hash": "0x818c2520e2ef8c4293546713260cf10d333dacc9afdeb71b80ef5210cbd20ee4",
+        "index": 0,
+        "side": "Buy",
+        "spot": 2018.3228014441177,
+        "execution": 2012.2865835428229,
+        "volume": 30997.406949
+      },
+      {
+        "time": 1795496221,
+        "hash": "0x945d344f467a0cf3afbbdf2ba17728d327d275728878a1a22f95b866c412505e",
+        "index": 0,
+        "side": "Sell",
+        "spot": 1994.248864000375,
+        "execution": 2000.2309745461919,
+        "volume": 30904.414727
+      },
+      {
+        "time": 1795496224,
+        "hash": "0x3d4bb84f49af350108758eebf3ffc2c0192aaec3708b1422d1511c57b21afe1a",
+        "index": 0,
+        "side": "Buy",
+        "spot": 2018.3228014441177,
+        "execution": 2012.2865835428229,
+        "volume": 30997.406949
+      },
+      {
+        "time": 1795496228,
+        "hash": "0x108704626bf24a5f84a7f59473cb726f9a874837637dc57fe38433af26a35fc7",
+        "index": 0,
+        "side": "Sell",
+        "spot": 2006.2497237298217,
+        "execution": 2006.2403765587494,
+        "volume": 15475.384498
+      },
+      {
+        "time": 1795496231,
+        "hash": "0xe6da1cbbc3e8788a27ed30ebba8aba81a57ccf7987721fa7605997f766c9299a",
+        "index": 0,
+        "side": "Sell",
+        "spot": 1900.790533707393,
+        "execution": 1948.124251002062,
+        "volume": 131946.074428
+      }
+    ]
+  },
+  "0xab6eb6ddd5e1eb4fa8af9801ca7e9a404f0efbd8": {
+    "poolId": "0x79bd7892766f5da736541c84387a4e5c90d0912b517ebc475193890c907d98d7",
+    "fromBlock": 68645550,
+    "toBlock": 68645622,
+    "openingPrice": 1900.790533707393,
+    "spot": 1889.4205031970962,
+    "trades": [
+      {
+        "time": 1795497994,
+        "hash": "0x48f3c7d2d8593778e49d8baad958d1f69f74ddf2f4724a1f61760cdd9f5dc4be",
+        "index": 0,
+        "side": "Sell",
+        "spot": 1889.4205031970962,
+        "execution": 1889.4116997193748,
+        "volume": 1958.87482
+      }
+    ]
+  }
+}

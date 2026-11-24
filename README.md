@@ -49,7 +49,7 @@ npm ci --prefix web
 npm run --prefix web dev
 ```
 
-The frontend can open the two completed demos without a wallet. Use **New trial** and a browser Ethereum wallet for write actions. The treasury and curator each need Unichain Sepolia ETH for gas. Use **Copy trial link** to share the vault address with the curator.
+The frontend can open the two completed demos without a wallet. The market panel shows candles or a price line, swap volume, and a trade tape sourced from the vault pool's Uniswap v4 events. Use **New trial** and a browser Ethereum wallet for write actions. The treasury and curator each need Unichain Sepolia ETH for gas. Use **Copy trial link** to share the vault address with the curator.
 
 ```sh
 forge fmt --check

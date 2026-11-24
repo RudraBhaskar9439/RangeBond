@@ -361,3 +361,66 @@ input::placeholder { color: #a0a8ba; }
   .activity-row { grid-template-columns: 1fr auto; }
   .activity-row code { display: none; }
 }
+
+/* Keep the market and position evidence in the main column and account actions beside them. */
+.terminal-column { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.terminal-dashboard { grid-template-columns: minmax(0, 1fr) minmax(285px, 355px); }
+.hero { min-height: 118px; padding-block: 12px 15px; }
+.hero h1 { font-size: clamp(30px, 3.35vw, 46px); letter-spacing: -.055em; }
+.hero p { max-width: 650px; }
+
+.market-chart { overflow: hidden; background: #0c121c; }
+.market-chart-head { display: flex; justify-content: space-between; align-items: center; gap: 9px; padding: 14px 15px 11px; }
+.market-chart-head p { margin-top: 5px; color: #9ba5b8; font-size: 11px; }
+.market-last { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.market-last strong { font: 700 clamp(16px, 2.45vw, 27px)/1 var(--mono); letter-spacing: -.06em; }
+.market-last span { color: #9ba5b8; font-size: 10px; }
+.chart-tools, .chart-legend, .chart-caption { display: flex; flex-wrap: wrap; align-items: center; padding-inline: 12px; }
+.chart-tools { justify-content: space-between; gap: 6px; padding-block: 5px; border-block: 1px solid #263247; background: #131b29; }
+.chart-toggle { display: flex; gap: 2px; }
+.chart-toggle button { min-width: 34px; min-height: 31px; padding: 4px 7px; border: 1px solid transparent; border-radius: 4px; background: none; color: #abbbd2; font: 650 11px var(--mono); white-space: nowrap; }
+.chart-toggle button:hover { color: var(--ink); background: #202a3c; }
+.chart-toggle [aria-pressed=true] { border-color: #6d394c; background: #352132; color: #ffb2be; }
+.chart-legend { gap: 5px 12px; padding-block: 8px; min-height: 32px; border-bottom: 1px solid #1d293b; font: 11px var(--mono); }
+.chart-legend > div { display: flex; gap: 4px; }
+.chart-legend dt { color: #8c9cb2; }
+.chart-legend dd { margin: 0; color: #dae3f1; font-weight: 650; }
+.chart-host, .chart-empty { width: 100%; height: 315px; }
+.chart-empty { display: grid; align-content: center; justify-items: center; gap: 7px; padding: 0 20px; text-align: center; background-image: linear-gradient(#1b2637 1px, transparent 1px), linear-gradient(90deg, #1b2637 1px, transparent 1px); background-size: 74px 51px; }
+.chart-empty strong { color: #dbe2ef; font-size: 14px; }
+.chart-empty p { color: #a2acc0; font-size: 12px; }
+.chart-caption { justify-content: space-between; gap: 5px; min-height: 31px; border-top: 1px solid #263247; color: #9ba5b8; font: 10px var(--mono); }
+.market-warning { padding: 8px 13px; color: #ffdbab; background: #2b201b; font-size: 11px; overflow-wrap: anywhere; }
+
+.trade-tape { overflow: hidden; background: #101621; }
+.tape-heading { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 13px 12px; }
+.tape-heading h2 { font-size: 15px; }
+.tape-heading span { color: #a4b0c3; font: 10px var(--mono); }
+.trade-tape table { width: 100%; border-collapse: collapse; font: 10px var(--mono); }
+.trade-tape th, .trade-tape td { text-align: right; padding: 7px 7px; white-space: nowrap; }
+.trade-tape th { padding-block: 7px; background: #0b121d; color: #9ba9c0; font-weight: 520; }
+.trade-tape th:first-child, .trade-tape td:first-child { text-align: left; padding-left: 11px; }
+.trade-tape th:last-child, .trade-tape td:last-child { padding-right: 11px; }
+.trade-tape tbody tr:not(:last-child) { border-bottom: 1px solid #263042; }
+.trade-tape tbody tr:hover { background: #182332; }
+.trade-tape a { font: 600 10px var(--mono); white-space: nowrap; }
+.trade-tape td.buy { color: #74e6b8; }
+.trade-tape td.sell { color: #ff96a5; }
+.tape-empty { padding: 4px 12px 13px; color: #9ba5b8; font-size: 12px; }
+
+@media (max-width: 800px) {
+  .terminal-dashboard { grid-template-columns: minmax(0, 1fr) minmax(235px, 270px); }
+  .trade-tape th, .trade-tape td { padding-inline: 4px; }
+}
+@media (max-width: 720px) {
+  .terminal-dashboard { grid-template-columns: minmax(0, 1fr); }
+  .hero { min-height: 0; padding-block: 13px; }
+  .chart-host, .chart-empty { height: 287px; }
+  .trade-tape table { font-size: 11px; }
+}
+@media (max-width: 360px) {
+  .chart-tools { padding-inline: 6px; }
+  .chart-toggle button { min-width: 28px; padding-inline: 5px; }
+  .chart-legend, .chart-caption { padding-inline: 7px; }
+  .chart-legend { font-size: 10px; gap: 4px 8px; }
+}

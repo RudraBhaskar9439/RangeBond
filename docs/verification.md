@@ -58,6 +58,7 @@ The [README](../README.md#run-it-locally) installs the pinned dependencies. The 
 | Home, **Rounds**, **New trial**, **Create trial**, **Back to rounds** | Expected view, selection and accessible navigation. |
 | **Curator earns**, **Treasury claims**, saved trial buttons, **Open** | Correct trial values and URL, invalid input and unknown vaults reported, imported vault shown as the current selection. |
 | **Refresh round**, **Copy trial link** | Fresh data restores controls after an RPC error. Copy produces a round-specific URL and exposes a selectable fallback if the clipboard fails. |
+| **1s**, **5s**, **15s**, **1m**, **Candles**, **Line** | Rebucket and display recorded or recent v4 swaps, retain the same quote volume, and show crosshair values and receipt links. |
 | **Connect wallet**, **Connect to manage trial**, connected wallet button | Account selection, chain add/switch handling, disconnect, wallet changes and declined requests. |
 | **Create on Unichain** | Validates the separate curator, predicts the hook, registers the vault, and preserves the receipt link. |
 | **Fund treasury**, **Post curator bond**, **Move trial range** | Role gates, exact token approvals and phase progression. |
@@ -66,6 +67,18 @@ The [README](../README.md#run-it-locally) installs the pinned dependencies. The 
 | **Docs**, vault links, settlement and activity links | Point to the canonical repo or the displayed trial’s explorer records. |
 
 The [UI tests](../web/tests/app.test.jsx) exercise the rendered controls with a mock wallet and RPC. The [network tests](../web/tests/network.test.js) verify request construction and failure handling. The [fork replay](../web/tests/fork-smoke.mjs) uses the application’s transaction code with independent unlocked local accounts and forked Uniswap state. Production wallet confirmation screens depend on the user’s wallet extension.
+
+### Verify market chart data
+
+The price chart uses `Swap.sqrtPriceX96` (the pool price after each swap). For active buckets, the preceding close is the opening price. The recorded demos seed the first opening price from the previous block's `StateView`. The recent feed starts from its first observed price. Idle intervals appear as gaps, with long gaps compressed. Volume is the absolute USDC delta, and tape execution price divides the USDC amount by the WETH amount. Each trade links to its transaction. The current vault feed polls the most recent 1,800 blocks on Unichain Sepolia.
+
+Rebuild the [recorded market data](../web/src/market-archive.json) against the public RPC. The expected counts are 17 swaps for the curator win, 6 for the treasury win, and 1 for the factory-created trial.
+
+```sh
+node web/tests/export-market.mjs
+```
+
+Market conversion and aggregation are tested in [market.test.js](../web/tests/market.test.js). Data updates, interval changes, display modes and empty or failed feeds are tested in [terminal.test.jsx](../web/tests/terminal.test.jsx).
 
 ### Replay the wallet operations on a fork
 
