@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const mock = vi.hoisted(() => ({
+  skipSaltHash: false,
   readContract: vi.fn(), simulateContract: vi.fn(), getCode: vi.fn(),
   receipt: vi.fn(), getBlock: vi.fn(), getCreate2: vi.fn(),
   requestAddresses: vi.fn(), getChainId: vi.fn(), switchChain: vi.fn(), addChain: vi.fn(), writeContract: vi.fn()
@@ -14,6 +15,8 @@ vi.mock('viem', async importOriginal => {
       readContract: mock.readContract, simulateContract: mock.simulateContract,
       getCode: mock.getCode, waitForTransactionReceipt: mock.receipt, getBlock: mock.getBlock
     }),
+    encodePacked: (...args) => mock.skipSaltHash ? hash : actual.encodePacked(...args),
+    keccak256: (...args) => mock.skipSaltHash ? hash : actual.keccak256(...args),
     getCreate2Address: (...args) => mock.getCreate2(...args),
     createWalletClient: () => mock,
   };
@@ -35,6 +38,7 @@ const progress = vi.fn();
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mock.skipSaltHash = false;
   mock.getChainId.mockResolvedValue(1301);
   mock.requestAddresses.mockResolvedValue([treasury]);
   mock.writeContract.mockResolvedValue(hash);
@@ -97,10 +101,13 @@ it('skips invalid and occupied hook addresses, then decodes the factory receipt'
 });
 
 it('fails safely if no hook address is found', async () => {
-  // Keep the real bounded search and replace only the hash target.
+  // Keep the real candidate limit without repeatedly hashing a forced miss.
+  mock.skipSaltHash = true;
   mock.getCreate2.mockReturnValue(treasury);
   await expect(createTrial(session,curator,progress)).rejects.toThrow('not found');
-}, 16000);
+  expect(mock.getCreate2).toHaveBeenCalledTimes(200_000);
+  expect(mock.writeContract).not.toHaveBeenCalled();
+});
 
 it('mints budgets and approves only the required amount before funding escrow', async () => {
   await performAction('fundTreasury', base, session, progress, targetTick);
