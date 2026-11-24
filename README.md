@@ -46,6 +46,19 @@ The test suite includes independent payout fixtures for an 80 USDC gain or short
 
 The CI gate compares exact hit counts against every first-party Solidity file under `src/`. It covers line, statement, branch and function metrics. The stateful invariant handler exercises 128 sequences with depth 30. The deployment and test fixtures are verified through their own runs.
 
+## Live Unichain Sepolia demo
+
+Both trial rounds completed on public Unichain Sepolia (chain 1301) using freely mintable demo assets. The setup used 33 successful transactions. The live runtimes of both hooks, both vaults and the reference adapter match the local build. The pool and role bindings were verified from on-chain getters.
+
+| Outcome | Hook | Vault | Payment in demo USDC | Range change | Settlement | Payment claimant |
+| --- | --- | --- | ---: | --- | --- | --- |
+| Curator earned | [v4 hook](https://sepolia.uniscan.xyz/address/0xbDB7223AEa9a47dD781e694d29fbFC0B3Cc1EA20) | [vault](https://sepolia.uniscan.xyz/address/0xc546C8FE20A3b9A8D1C9E8946513EfEC3d2Fd3dD) | 12.938047 | [Rebalance](https://sepolia.uniscan.xyz/tx/0x8088c075d5346bf4d84ffc1194a9baedf012b96189e5bd6bdc39daa2a9e1ec46) | [Settlement](https://sepolia.uniscan.xyz/tx/0x3a7472ab464768f9264a2c294f2de957cfcb6f3c906773d6a9298a4f9c7bb6ca) | [Claim](https://sepolia.uniscan.xyz/tx/0x2f19bb9854ce93f725361067db754b1381e4623d565b3410cbfe983eeaab3f4e) |
+| Treasury received bond payout | [v4 hook](https://sepolia.uniscan.xyz/address/0xE37309c92A8B9EDA0D523CBAda0D9f5F12252a20) | [vault](https://sepolia.uniscan.xyz/address/0xAE4eA57CBe90C76915527d02481C3Fb0d5C6EaeE) | 15.712128 | [Rebalance](https://sepolia.uniscan.xyz/tx/0xe7962453ff20e22d4906c10aafae58383e8094c228329799421480a9d6fa47a8) | [Settlement](https://sepolia.uniscan.xyz/tx/0x3288b095f5c07bcba8616341cd891548079cbd01ccc5a8316e41397d11eac850) | [Claim](https://sepolia.uniscan.xyz/tx/0x500dd8583f5dde81cabcdce5a52fd783b2c50f84577b826469d76d163a3a4c59) |
+
+In the losing round, the trial earned **50.792391 demo USDC** of trading fees at the settlement mark. The old range earned **33.220031**. After marking both inventories and accrued fees, the trial was worth **78307.608702** and the old range was worth **78386.169345**. The contract charged the curator **15.712128 demo USDC** from its bond.
+
+The [reference-price adapter](https://sepolia.uniscan.xyz/address/0x7417240495A6F8176e861dD22390E8597BB64851) uses a separate [Uniswap v3 reference pool](https://sepolia.uniscan.xyz/address/0xd0d21c8372b4e1ec956f4dbe635c02996977dfd8). Contract verification here means locally matching deployed runtime and checking configured values.
+
 ## Unichain Sepolia rehearsal
 
 The official deployments used are v4 PoolManager `0x00B036B58a818B1BC34d502D3fE730Db729e62aC` and v3 Factory `0x1F98431c8aD98523631AE4a59f267346ea31F984`. The fork reference block is **68639046**. In a separate terminal, start a local fork.
