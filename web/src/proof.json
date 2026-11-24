@@ -1,0 +1,48 @@
+{
+  "chain": 1301,
+  "addresses": {
+    "WIN_ROUND": "0xc546C8FE20A3b9A8D1C9E8946513EfEC3d2Fd3dD",
+    "LOSS_ROUND": "0xAE4eA57CBe90C76915527d02481C3Fb0d5C6EaeE",
+    "REFERENCE_MARKET": "0xFb46399B84B3BDA06e7586c9f6e0f57EeC4e8980",
+    "REFERENCE_PRICE": "0x7417240495A6F8176e861dD22390E8597BB64851",
+    "DEMO_WETH": "0x994b571875071eC6B4708a75ed1F9C941c3fB02E",
+    "DEMO_USDC": "0x175aA3F142Ff40cDDECCFb8218dEb353A6047FF1",
+    "DEMO_CURATOR": "0xe7194f090693b375fb1f394194Aa60a77315A5f1",
+    "POOL_ACTIONS": "0xC6F0643B293E0cf0D2465790b180b82a4392F354"
+  },
+  "hooks": [
+    "0xbDB7223AEa9a47dD781e694d29fbFC0B3Cc1EA20",
+    "0xE37309c92A8B9EDA0D523CBAda0D9f5F12252a20"
+  ],
+  "setup_receipts": 33,
+  "rounds": [
+    {
+      "kind": "curator-wins",
+      "trial_value_usdc": "80223.126323",
+      "benchmark_value_usdc": "80158.436084",
+      "trial_fees_usdc": "129.380480",
+      "benchmark_fees_usdc": "64.690240",
+      "payment_usdc": "12.938047",
+      "payee": "0xe7194f090693b375fb1f394194aa60a77315a5f1",
+      "rebalance": "0x8088c075d5346bf4d84ffc1194a9baedf012b96189e5bd6bdc39daa2a9e1ec46",
+      "settlement": "0x3a7472ab464768f9264a2c294f2de957cfcb6f3c906773d6a9298a4f9c7bb6ca",
+      "payee_claim": "0x2f19bb9854ce93f725361067db754b1381e4623d565b3410cbfe983eeaab3f4e",
+      "trade_receipts": 18,
+      "settlement_receipts": 3
+    },
+    {
+      "kind": "treasury-wins",
+      "trial_value_usdc": "78307.608702",
+      "benchmark_value_usdc": "78386.169345",
+      "trial_fees_usdc": "50.792391",
+      "benchmark_fees_usdc": "33.220031",
+      "payment_usdc": "15.712128",
+      "payee": "0xe711e03bd851fe2a9fa52fb4b3f0c9585380381a",
+      "rebalance": "0xe7962453ff20e22d4906c10aafae58383e8094c228329799421480a9d6fa47a8",
+      "settlement": "0x3288b095f5c07bcba8616341cd891548079cbd01ccc5a8316e41397d11eac850",
+      "payee_claim": "0x500dd8583f5dde81cabcdce5a52fd783b2c50f84577b826469d76d163a3a4c59",
+      "trade_receipts": 8,
+      "settlement_receipts": 3
+    }
+  ]
+}
