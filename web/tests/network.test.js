@@ -135,13 +135,20 @@ it('encodes a single rerange and each terminal action', async () => {
 
 it('uses price limits and the correct token for trades in either direction', async () => {
   await performAction('tradeUp', base, session, progress, targetTick);
-  expect(mock.simulateContract.mock.lastCall[0].args.slice(1)).toEqual([false,100n*10n**18n,123n]);
-  await performAction('tradeDown', base, session, progress, targetTick);
   expect(mock.simulateContract.mock.lastCall[0].args.slice(1)).toEqual([true,200_000n*10n**6n,123n]);
+  expect(mock.readContract).toHaveBeenCalledWith(expect.objectContaining({functionName:'sqrtAtTick',args:[-60]}));
+  await performAction('tradeDown', base, session, progress, targetTick);
+  expect(mock.simulateContract.mock.lastCall[0].args.slice(1)).toEqual([false,100n*10n**18n,123n]);
+  expect(mock.readContract).toHaveBeenCalledWith(expect.objectContaining({functionName:'sqrtAtTick',args:[60]}));
+  const otherOrder = { ...base, wethIs0: true, pool: [CONFIG.weth, CONFIG.usdc, 3000, 60, hook] };
+  await performAction('tradeUp', otherOrder, session, progress, targetTick);
+  expect(mock.simulateContract.mock.lastCall[0].args.slice(1)).toEqual([false,200_000n*10n**6n,123n]);
+  await performAction('tradeDown', otherOrder, session, progress, targetTick);
+  expect(mock.simulateContract.mock.lastCall[0].args.slice(1)).toEqual([true,100n*10n**18n,123n]);
   mock.readContract.mockResolvedValueOnce([1n,540]);
-  await expect(performAction('tradeUp',base,session,progress,targetTick)).rejects.toThrow('price limit');
-  mock.readContract.mockResolvedValueOnce([1n,-540]);
   await expect(performAction('tradeDown',base,session,progress,targetTick)).rejects.toThrow('price limit');
+  mock.readContract.mockResolvedValueOnce([1n,-540]);
+  await expect(performAction('tradeUp',base,session,progress,targetTick)).rejects.toThrow('price limit');
 });
 
 it('refreshes the separate Uniswap reference market in either direction', async () => {

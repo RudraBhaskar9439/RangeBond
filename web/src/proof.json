@@ -28,7 +28,9 @@
       "settlement": "0x3a7472ab464768f9264a2c294f2de957cfcb6f3c906773d6a9298a4f9c7bb6ca",
       "payee_claim": "0x2f19bb9854ce93f725361067db754b1381e4623d565b3410cbfe983eeaab3f4e",
       "trade_receipts": 18,
-      "settlement_receipts": 3
+      "settlement_receipts": 3,
+      "vault": "0xc546C8FE20A3b9A8D1C9E8946513EfEC3d2Fd3dD",
+      "hook": "0xbDB7223AEa9a47dD781e694d29fbFC0B3Cc1EA20"
     },
     {
       "kind": "treasury-wins",
@@ -42,7 +44,25 @@
       "settlement": "0x3288b095f5c07bcba8616341cd891548079cbd01ccc5a8316e41397d11eac850",
       "payee_claim": "0x500dd8583f5dde81cabcdce5a52fd783b2c50f84577b826469d76d163a3a4c59",
       "trade_receipts": 8,
-      "settlement_receipts": 3
+      "settlement_receipts": 3,
+      "vault": "0xAE4eA57CBe90C76915527d02481C3Fb0d5C6EaeE",
+      "hook": "0xE37309c92A8B9EDA0D523CBAda0D9f5F12252a20"
     }
-  ]
+  ],
+  "factory_trial": {
+    "factory": "0x0FBC8ac333a3B128335a43dE33942A4D6EdC1d8F",
+    "factory_deploy": "0x3c9765f38cb4fa08e2b9cb22e2736323dd6c7ea86d0de109023786d9f840c99e",
+    "vault": "0xaB6Eb6dDd5E1Eb4Fa8Af9801ca7e9A404F0EfBD8",
+    "hook": "0x256E2e9593BfEAD9c735B9277Cb984eEEe0Dea20",
+    "pool_id": "0x79bd7892766f5da736541c84387a4e5c90d0912b517ebc475193890c907d98d7",
+    "trial_value_usdc": "78699.205553",
+    "benchmark_value_usdc": "78691.320172",
+    "payment_usdc": "1.577076",
+    "creation": "0xd47da64dfb8cf2b8eb39ef19df3dfe5d91d6c7ebc859268d0195142c05f9f21e",
+    "rebalance": "0x8e6d398dc65e21418875719d61d12f2a6cfd42f0929d960d1bc943ce842b61fb",
+    "settlement": "0x9a9cbb449e0d99adcf350e9ce29c3a8ea8357315794b276d55f6c87ee6c217ac",
+    "treasury_claim": "0x4bfe0202d142bf5658df99fa635ff0293c4439d49843bd8582bee0bb6b9b7c84",
+    "curator_claim": "0x68c13e2b37c72c1ab908e57fcf09a03cb16acd23c30dcf63af3c2718f57f795f",
+    "claims_cleared": true
+  }
 }

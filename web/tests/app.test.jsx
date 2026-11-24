@@ -80,6 +80,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  delete navigator.clipboard;
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
 
@@ -90,7 +91,13 @@ it('presents both verifiable demo results, using archive data during a Sepolia o
   shown('15.71');
   shown('Paid to the treasury');
   shown('Payout claimed');
+  shown('Showing the recorded on-chain result');
   expect(document.querySelector('a[href$="' + proof.rounds[1].settlement + '"]')).toBeTruthy();
+  expect(document.querySelector('a[aria-label="RangeBond home"]').getAttribute('href')).toBe('./');
+  expect(document.querySelector('nav a').href).toBe('https://github.com/RudraBhaskar9439/rangebond#reviewer-guide');
+  for (const hash of [proof.rounds[1].rebalance, proof.rounds[1].settlement, proof.rounds[1].payee_claim]) {
+    expect(document.querySelector('.activity a[href$="' + hash + '"]')).toBeTruthy();
+  }
   await click('Curator earns');
   shown('12.94');
   shown('Paid to the curator');
@@ -212,8 +219,12 @@ it('polls live phases and writes wallet actions, including a failed transaction 
   shown('Ready');
   await click('Move trial range');
   shown('Settlement opens at');
-  await click('Trade price up');
-  shown('Trade price up confirmed.');
+  await click('Push WETH price up');
+  shown('Push WETH price up confirmed.');
+  await click('Push WETH price down');
+  shown('Push WETH price down confirmed.');
+  await click('Refresh reference price');
+  shown('Refresh reference price confirmed.');
   expect(query('Settle trial')).toBeUndefined();
   rpc.blockTime.mockResolvedValue(now + 60);
   await act(async () => vi.advanceTimersByTimeAsync(15000));
@@ -221,7 +232,70 @@ it('polls live phases and writes wallet actions, including a failed transaction 
   shown('Credited to the treasury');
   await click('Claim funds');
   expect(query('Claim funds')).toBeUndefined();
-  expect(rpc.performAction.mock.calls.map(([action]) => action)).toEqual(['fundBond','fundBond','start','tradeUp','settle','claim']);
+  expect(rpc.performAction.mock.calls.map(([action]) => action)).toEqual(['fundBond','fundBond','start','tradeUp','tradeDown','refreshQuote','settle','claim']);
+});
+
+it('reads and recovers a stale vault, then funds, cancels and returns credit to the treasury', async () => {
+  const provider = {};
+  window.ethereum = provider;
+  rpc.connect.mockResolvedValue({ account: treasury, provider });
+  let round = makeRound(vault);
+  rpc.readRound.mockImplementation(async () => round);
+  rpc.performAction.mockImplementation(async action => {
+    if (action === 'fundTreasury') round = { ...round, treasuryFunded: true };
+    if (action === 'cancel') round = { ...round, phase: 4, treasuryCredit: 50n };
+    if (action === 'claim') round = { ...round, treasuryCredit: 0n };
+  });
+  await start('/?round=' + vault);
+  expect(document.querySelector('.imported-round').tagName).toBe('SPAN');
+  await click('Connect to manage trial');
+  rpc.readRound.mockRejectedValueOnce(Error('RPC unavailable'));
+  await click('Refresh round');
+  shown('Refresh the round to re-enable wallet actions.');
+  expect(query('Fund treasury')).toBeUndefined();
+  await click('Refresh round');
+  await click('Fund treasury');
+  shown('Fund treasury confirmed.');
+  expect(query('Fund treasury')).toBeUndefined();
+  await click('Cancel trial');
+  shown('Cancelled');
+  await click('Claim funds');
+  expect(query('Claim funds')).toBeUndefined();
+  expect(rpc.performAction.mock.calls.map(([action]) => action)).toEqual(['fundTreasury','cancel','claim']);
+});
+
+it('gives a connected independent caller only the expiry action after the deadline', async () => {
+  const provider = {};
+  window.ethereum = provider;
+  rpc.connect.mockResolvedValue({ account: other, provider });
+  let round = makeRound(vault, { phase: 2, maturity: now - 1800, deadline: now });
+  rpc.readRound.mockImplementation(async () => round);
+  rpc.performAction.mockImplementation(async () => { round = { ...round, phase: 5 }; });
+  await start('/?round=' + vault);
+  await click('Connect wallet');
+  for (const name of ['Claim funds', 'Move trial range', 'Settle trial', 'Push WETH price up']) {
+    expect(query(name)).toBeUndefined();
+  }
+  await click('Close expired trial');
+  shown('Expired');
+  expect(rpc.performAction).toHaveBeenCalledWith('expire', expect.objectContaining({ address: vault }), { account: other, provider }, expect.any(Function), expect.any(Function));
+});
+
+it('copies a canonical link and exposes a selectable fallback when the clipboard is unavailable', async () => {
+  const clipboard = { writeText: vi.fn().mockResolvedValueOnce().mockRejectedValueOnce(Error('Clipboard denied')) };
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard });
+  localStorage.setItem('rebalance-warranty-trials', '{"not":"an array"}');
+  await start('/?round=' + vault + '&noise=discard');
+  await click('Copy trial link');
+  const expected = window.location.origin + '/?round=' + vault;
+  expect(clipboard.writeText).toHaveBeenCalledWith(expected);
+  shown('Trial link copied.');
+  await click('Copy trial link');
+  shown('Copy the trial link from the address field below.');
+  const link = document.querySelector('input[aria-label="Trial link"]');
+  expect(link.value).toBe(expected);
+  await act(async () => link.focus());
+  expect([link.selectionStart, link.selectionEnd]).toEqual([0, expected.length]);
 });
 
 it('renders a zero-payment comparison and ignores responses from a previously selected vault', async () => {

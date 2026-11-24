@@ -5,7 +5,7 @@ import { blockTime, connect, createTrial, EXPLORER, labels, performAction, readR
 import proof from './proof.json';
 import './style.css';
 
-const walletName = 'rebalance-warranty-trials';
+const walletName = 'rebalance-warranty-trials'; // Preserve trials saved before the rename.
 const demoVaults = [proof.addresses.WIN_ROUND, proof.addresses.LOSS_ROUND];
 const demoLabels = ['Curator earns', 'Treasury claims'];
 const value = amount => BigInt(amount.replace('.', ''));
@@ -17,7 +17,10 @@ const previews = proof.rounds.map((item, index) => ({
 }));
 
 function readLocalTrials() {
-  try { return JSON.parse(localStorage.getItem(walletName) || '[]'); } catch { return []; }
+  try {
+    const stored = JSON.parse(localStorage.getItem(walletName) || '[]');
+    return Array.isArray(stored) ? stored.map(addressOf).filter(Boolean) : [];
+  } catch { return []; }
 }
 
 function recordTrial(address) {
@@ -39,8 +42,8 @@ function Explorer({ type, value: item, children }) {
 }
 
 function Brand() {
-  return <a href="./" className="brand" aria-label="Rebalance Warranty home">
-    <span className="brand-mark"><span/><span/></span><span>Rebalance<span> Warranty</span></span>
+  return <a href="./" className="brand" aria-label="RangeBond home">
+    <span className="brand-mark" aria-hidden="true"><span/><span/></span><span>RangeBond</span>
   </a>;
 }
 
@@ -59,10 +62,14 @@ function App() {
   const [roundInput, setRoundInput] = useState('');
   const [localTrials, setLocalTrials] = useState(readLocalTrials);
   const [updated, setUpdated] = useState(0);
+  const [shareStatus, setShareStatus] = useState('');
 
   const demoIndex = demoVaults.findIndex(a => a.toLowerCase() === selected.toLowerCase());
-  const round = loaded?.address === selected ? loaded : demoIndex >= 0 ? previews[demoIndex] : null;
+  const liveRound = loaded?.address === selected ? loaded : null;
+  const round = liveRound || previews[demoIndex];
   const receipt = demoIndex >= 0 ? proof.rounds[demoIndex] : null;
+  const roundLink = new URL('./', window.location.href);
+  roundLink.searchParams.set('round', selected);
 
   useEffect(() => {
     let current = true;
@@ -78,7 +85,6 @@ function App() {
         if (current) setLoadError(errorMessage(error));
       }
     }
-    setLoadError('');
     refresh();
     const interval = setInterval(refresh, 15000);
     return () => { current = false; clearInterval(interval); };
@@ -99,6 +105,10 @@ function App() {
   }, [session]);
 
   function navigate(address, keepTransaction = false) {
+    if (address !== selected) {
+      setLoaded(null);
+      setLoadError('');
+    }
     setSelected(address);
     setMode('rounds');
     const link = new URL(window.location.href);
@@ -107,6 +117,7 @@ function App() {
     setProgress('');
     if (!keepTransaction) setHash('');
     setWalletError('');
+    setShareStatus('');
   }
 
   async function openWallet() {
@@ -175,7 +186,16 @@ function App() {
     setRoundInput('');
   }
 
-  const available = round ? actionsFor(round, session?.account, time) : [];
+  async function shareRound() {
+    try {
+      await navigator.clipboard.writeText(roundLink.href);
+      setShareStatus('Trial link copied.');
+    } catch {
+      setShareStatus('Copy the trial link from the address field below.');
+    }
+  }
+
+  const available = liveRound && !loadError ? actionsFor(liveRound, session?.account, time) : [];
   const hashLink = hash ? <Explorer type="tx" value={hash}>View transaction</Explorer> : null;
 
   return <>
@@ -183,9 +203,9 @@ function App() {
       <div className="header-inner">
         <Brand />
         <nav aria-label="Main navigation">
-          <button className={mode === 'rounds' ? 'selected' : ''} onClick={() => setMode('rounds')}>Rounds</button>
-          <button className={mode === 'create' ? 'selected' : ''} onClick={() => setMode('create')}>New trial</button>
-          <a href="https://github.com/RudraBhaskar9439/rebalance-warranty#live-unichain-sepolia-demo" target="_blank" rel="noreferrer">Docs <IconArrow diagonal /></a>
+          <button aria-current={mode === 'rounds' || undefined} onClick={() => setMode('rounds')}>Rounds</button>
+          <button aria-current={mode === 'create' || undefined} onClick={() => setMode('create')}>New trial</button>
+          <a href="https://github.com/RudraBhaskar9439/rangebond#reviewer-guide" target="_blank" rel="noreferrer">Docs <IconArrow diagonal /></a>
         </nav>
         <button className="wallet-button" onClick={openWallet} disabled={busy} title={session ? 'Disconnect wallet' : ''}>
           <span className="wallet-dot"/>{session ? shortAddress(session.account) : 'Connect wallet'}
@@ -195,18 +215,25 @@ function App() {
 
     <main className="shell">
       <section className="hero">
-        <div>
-          <div className="network-tag"><span /> Unichain Sepolia</div>
+        <div className="hero-copy">
+          <div className="network-tag"><span /> Unichain Sepolia <span className="network-divider" /> Demo assets</div>
           <h1>Put a rebalance<br />to the test.</h1>
-          <p>Move one Uniswap v4 position. Keep the original as a benchmark. Settle the difference with a curator bond.</p>
+          <p>Fund two equal Uniswap v4 positions. Move one range and use the other as a live benchmark. A curator bond backs the result.</p>
+          <button className="primary" disabled={busy} onClick={() => {setMode('create'); setWalletError('');}}>Create trial <IconArrow /></button>
         </div>
-        <div className="hero-end">
-          <div className="terms-mini">
+        <figure className="range-diagram">
+          <figcaption>Original and curated liquidity ranges</figcaption>
+          <div className="range-grid">
+            <div className="price-marker" aria-hidden="true" />
+            <div className="range-band range-original"><span />Original range</div>
+            <div className="range-band range-curated"><span />Curated range</div>
+          </div>
+          <div className="range-axis"><span>Lower price</span><span>Higher price</span></div>
+          <div className="hero-terms">
             <div><span>Performance share</span><strong>20%</strong></div>
             <div><span>Payment cap</span><strong>100 <small>demo USDC</small></strong></div>
           </div>
-          <button className="primary" onClick={() => {setMode('create'); setWalletError('');}}>Create trial <IconArrow /></button>
-        </div>
+        </figure>
       </section>
 
       {(progress || walletError) && <div role={walletError ? 'alert' : 'status'} className={walletError ? 'notice error' : 'notice'}>
@@ -229,7 +256,7 @@ function App() {
           <div className="readonly" id="treasury-wallet">{session ? session.account : 'Connect wallet on Sepolia'}</div>
           <label htmlFor="curator">Curator address</label>
           <input id="curator" placeholder="0x…" value={curatorInput} onChange={e => setCuratorInput(e.target.value)} required autoComplete="off"/>
-          <p className="helper">Create the round first, then fund both positions with demo tokens. Your wallet approves each transaction.</p>
+          <p className="helper">Create the round first, then fund both positions with demo tokens. Each wallet needs Unichain Sepolia ETH for gas.</p>
           <button className="primary" disabled={busy} type="submit">Create on Unichain <IconArrow /></button>
           <button className="link-button" type="button" onClick={() => setMode('rounds')}>Back to rounds</button>
         </form>
@@ -242,13 +269,19 @@ function App() {
             <button className="secondary" type="submit">Open <IconArrow diagonal /></button>
           </form>
         </div>
-        <div className="round-tabs" aria-label="Available rounds">
-          {demoVaults.map((address, i) => <button key={address} className={demoIndex === i ? 'active' : ''} aria-pressed={demoIndex === i} onClick={() => navigate(address)}>
-            <span className={i === 0 ? 'tab-dot pos' : 'tab-dot neg'} />{demoLabels[i]}
-          </button>)}
-          {localTrials.map(address => <button key={address} className={selected === address ? 'active' : ''} aria-pressed={selected === address} onClick={() => navigate(address)}>{shortAddress(address)}</button>)}
-          {demoIndex < 0 && !localTrials.includes(selected) && <button className="active" aria-pressed="true">{shortAddress(selected)}</button>}
+        <div className="round-toolbar">
+          <div className="round-tabs" aria-label="Available rounds">
+            {demoVaults.map((address, i) => <button key={address} aria-pressed={demoIndex === i} onClick={() => navigate(address)}>
+              <span className={i === 0 ? 'tab-dot pos' : 'tab-dot neg'} />{demoLabels[i]}
+            </button>)}
+            {localTrials.map(address => <button key={address} aria-pressed={selected === address} onClick={() => navigate(address)}>{shortAddress(address)}</button>)}
+            {demoIndex < 0 && !localTrials.includes(selected) && <span aria-current="location" className="imported-round">{shortAddress(selected)}</span>}
+          </div>
+          <button type="button" className="secondary compact" disabled={busy} onClick={() => setUpdated(n => n + 1)}>Refresh round</button>
         </div>
+        {loadError && round && <p className="source-warning" role="status">
+          {receipt ? 'Showing the recorded on-chain result while the RPC is unavailable.' : 'The last result is visible. Refresh the round to re-enable wallet actions.'}
+        </p>}
         <div className="dashboard" aria-busy={!round && !loadError}>
           <section className="panel compare" aria-labelledby="comparison-title">
             <div className="panel-head"><div>
@@ -257,9 +290,11 @@ function App() {
             </div><span className="status-chip"><i />{round ? PHASES[round.phase] : loadError ? 'Unavailable' : 'Loading'}</span></div>
             {round?.phase === 3 ? <Comparison round={round} receipt={receipt} /> : <RoundSetup round={round} error={loadError} />}
             <div className="panel-foot">
-              <span className="pair"><span className="pair-icons"><i>◇</i><i>$</i></span> WETH / USDC</span>
-              <Explorer type="address" value={selected}>{shortAddress(selected)}</Explorer>
+              <span className="pair"><span className="pair-icons" aria-hidden="true"><i>◇</i><i>$</i></span> WETH / USDC</span>
+              <Explorer type="address" value={selected}>Vault {shortAddress(selected)}</Explorer>
+              {round && <button type="button" className="link-button" onClick={shareRound}>Copy trial link</button>}
             </div>
+            {shareStatus && <div className="share-result"><p role="status">{shareStatus}</p><input aria-label="Trial link" value={roundLink.href} readOnly onFocus={event => event.currentTarget.select()}/></div>}
           </section>
           <section className="panel settlement" aria-labelledby="settlement-title">
             <div className="panel-head"><div><span className="section-label">Curator bond</span><h2 id="settlement-title">Settlement</h2></div><span className="settle-symbol" aria-hidden="true">↔</span></div>
@@ -273,6 +308,7 @@ function App() {
               {available.map(action => <button key={action} className={['claim','settle','start','fundTreasury','fundBond'].includes(action) ? 'primary' : 'secondary'} disabled={busy}
                 onClick={() => execute(account => performAction(action, round, account, announce, targetTick), `${labels[action]} confirmed.`)}>{labels[action]} <IconArrow /></button>)}
             </div>}
+            {available.includes('refreshQuote') && <p className="helper quote-help">If the reference quote is stale, refresh the v3 market. Its price uses a 60-second observation window.</p>}
             {!session && !receipt && <button className="secondary" onClick={openWallet} disabled={busy}>Connect to manage trial <IconArrow /></button>}
           </section>
         </div>
@@ -284,7 +320,7 @@ function App() {
         </section>}
       </>}
     </main>
-    <footer className="site-footer"><span>Rebalance Warranty</span><span>Uniswap v4 · Testnet assets</span></footer>
+    <footer className="site-footer"><span>RangeBond</span><span>Uniswap v4 · Testnet assets</span></footer>
   </>;
 }
 

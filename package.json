@@ -1,4 +1,6 @@
 {
+  "name": "rangebond",
+  "private": true,
   "devDependencies": {
     "@uniswap/v3-core": "1.0.1"
   }

@@ -95,7 +95,7 @@ export async function connect(provider) {
 
 export async function readRound(address, knownDemo) {
   if (!knownDemo && !await read(CONFIG.factory, factoryAbi, 'isTrial', [address])) {
-    throw Error('This vault was not created by the Rebalance Warranty factory.');
+    throw Error('This vault was not created by the RangeBond factory.');
   }
 
   const names = [
@@ -179,17 +179,18 @@ export async function performAction(action, round, session, onProgress, targetTi
   }
   if (action === 'tradeUp' || action === 'tradeDown') {
     const [, current] = await read(CONFIG.stateView, slotAbi, 'getSlot0', [round.poolId]);
-    const down = action === 'tradeDown';
-    const target = targetTick(current, center, down ? 'down' : 'up');
-    if (down ? target >= current : target <= current) throw Error('The pool is at this demo’s price limit. Try the other direction.');
+    // Tick price is token1 per token0. WETH in token1 inverts the USD direction.
+    const tickFalls = (action === 'tradeDown') === round.wethIs0;
+    const target = targetTick(current, center, tickFalls ? 'down' : 'up');
+    if (tickFalls ? target >= current : target <= current) throw Error('The pool is at this demo’s price limit. Try the other direction.');
     const limit = await read(CONFIG.factory, factoryAbi, 'sqrtAtTick', [target]);
     const [currency0, currency1, fee, tickSpacing, hooks] = round.pool;
-    const token = down ? currency0 : currency1;
+    const token = tickFalls ? currency0 : currency1;
     const isUsdc = token.toLowerCase() === CONFIG.usdc;
     const input = isUsdc ? 200_000n * 10n ** 6n : 100n * 10n ** 18n;
     await enableToken(session, onProgress, token, isUsdc ? 'USDC' : 'WETH', CONFIG.poolActions, input);
     return write(session, onProgress, labels[action], CONFIG.poolActions, swapAbi, 'swap',
-      [{ currency0, currency1, fee, tickSpacing, hooks }, down, input, limit]);
+      [{ currency0, currency1, fee, tickSpacing, hooks }, tickFalls, input, limit]);
   }
   return vault(action);
 }
@@ -203,6 +204,6 @@ export const labels = {
   cancel: 'Cancel trial',
   claim: 'Claim funds',
   refreshQuote: 'Refresh reference price',
-  tradeUp: 'Trade price up',
-  tradeDown: 'Trade price down'
+  tradeUp: 'Push WETH price up',
+  tradeDown: 'Push WETH price down'
 };

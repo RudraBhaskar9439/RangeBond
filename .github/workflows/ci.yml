@@ -34,5 +34,10 @@ jobs:
             coverage.txt
             lcov.info
       - run: npm ci --prefix web
-      - run: npm run --prefix web coverage
+      - name: Require frontend coverage
+        run: npm run --prefix web coverage
       - run: npm run --prefix web build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: web/coverage/
