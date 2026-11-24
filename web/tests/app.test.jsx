@@ -104,6 +104,11 @@ it('presents both verifiable demo results, using archive data during a Sepolia o
   shown('Paid to the treasury');
   shown('Payout claimed');
   shown('Showing the recorded on-chain result');
+  shown('This demo is already settled.');
+  expect(query('Settle trial').disabled).toBe(true);
+  expect(query('Settle trial').closest('section').getAttribute('aria-labelledby')).toBe('trial-actions-title');
+  expect(document.querySelector('.trial-actions').compareDocumentPosition(document.querySelector('.market-chart'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(document.querySelectorAll('.trial-progress li.complete')).toHaveLength(4);
   expect(document.querySelector('a[href$="' + proof.rounds[1].settlement + '"]')).toBeTruthy();
   expect(document.querySelector('a[aria-label="RangeBond home"]').getAttribute('href')).toBe('./');
   expect(document.querySelector('nav a').href).toBe('https://github.com/RudraBhaskar9439/rangebond#reviewer-guide');
@@ -134,15 +139,18 @@ it('loads a shared vault and surfaces invalid addresses, pending reads, and regi
   rpc.readRound.mockImplementationOnce(() => new Promise((_, fail) => { reject = fail; }));
   await start('/?round=' + vault);
   shown('Reading the vault');
+  shown('Waiting for the vault to load.');
   await act(async () => reject(Error('Vault is not registered')));
   shown('Unavailable');
   shown('Vault is not registered');
+  shown('Refresh the round to check settlement.');
   await fill('open-address', 'invalid');
   await submit('open-address');
   shown('Enter a valid vault address.');
   await fill('open-address', other);
   await submit('open-address');
   shown('Funding');
+  shown('Fund the treasury and post the curator bond');
   shown('Connect to manage trial');
   expect(new URL(window.location.href).searchParams.get('round')).toBe(other);
   rpc.connect.mockRejectedValue(Error('Wallet not found'));
@@ -229,11 +237,13 @@ it('polls live phases and writes wallet actions, including a failed transaction 
     if (action === 'claim') round = { ...round, curatorCredit: 0n };
   });
   await start('/?round=' + vault);
+  shown('The curator must post the bond');
   await click('Connect wallet');
   await click('Post curator bond');
   shown('User declined transaction');
   await click('Post curator bond');
   shown('Ready');
+  shown('The curator must move the range to start the 60-second trial.');
   await click('Move trial range');
   shown('Settlement opens at');
   await click('Push WETH price up');
@@ -242,11 +252,15 @@ it('polls live phases and writes wallet actions, including a failed transaction 
   shown('Push WETH price down confirmed.');
   await click('Refresh reference price');
   shown('Refresh reference price confirmed.');
-  expect(query('Settle trial')).toBeUndefined();
+  expect(query('Settle trial').disabled).toBe(true);
   rpc.blockTime.mockResolvedValue(now + 60);
   await act(async () => vi.advanceTimersByTimeAsync(15000));
+  expect(query('Settle trial').disabled).toBe(false);
+  shown('The settlement window is open.');
   await click('Settle trial');
   shown('Credited to the treasury');
+  shown('This trial has settled.');
+  expect(query('Settle trial').disabled).toBe(true);
   await click('Claim funds');
   expect(query('Claim funds')).toBeUndefined();
   expect(rpc.performAction.mock.calls.map(([action]) => action)).toEqual(['fundBond','fundBond','start','tradeUp','tradeDown','refreshQuote','settle','claim']);
@@ -276,6 +290,7 @@ it('reads and recovers a stale vault, then funds, cancels and returns credit to 
   expect(query('Fund treasury')).toBeUndefined();
   await click('Cancel trial');
   shown('Cancelled');
+  shown('This trial was cancelled.');
   await click('Claim funds');
   expect(query('Claim funds')).toBeUndefined();
   expect(rpc.performAction.mock.calls.map(([action]) => action)).toEqual(['fundTreasury','cancel','claim']);
@@ -289,13 +304,39 @@ it('gives a connected independent caller only the expiry action after the deadli
   rpc.readRound.mockImplementation(async () => round);
   rpc.performAction.mockImplementation(async () => { round = { ...round, phase: 5 }; });
   await start('/?round=' + vault);
+  shown('Connect a wallet to close the expired trial.');
   await click('Connect wallet');
-  for (const name of ['Claim funds', 'Move trial range', 'Settle trial', 'Push WETH price up']) {
+  for (const name of ['Claim funds', 'Move trial range', 'Push WETH price up']) {
     expect(query(name)).toBeUndefined();
   }
+  expect(query('Settle trial').disabled).toBe(true);
+  shown('The settlement window has closed.');
   await click('Close expired trial');
   shown('Expired');
+  shown('This trial expired.');
   expect(rpc.performAction).toHaveBeenCalledWith('expire', expect.objectContaining({ address: vault }), { account: other, provider }, expect.any(Function), expect.any(Function));
+});
+
+it('opens the latest saved trial and lets an independent wallet settle when the window opens', async () => {
+  vi.useFakeTimers();
+  localStorage.setItem('rebalance-warranty-trials', JSON.stringify([vault, other]));
+  const provider = {};
+  window.ethereum = provider;
+  rpc.connect.mockResolvedValue({ account: other, provider });
+  let round = makeRound(vault, { bondFunded: true });
+  rpc.readRound.mockImplementation(async () => round);
+  await start('/');
+  expect(document.querySelector('[aria-label="Saved trials"] [aria-pressed="true"]').textContent).toBe('0x0000…0033');
+  shown('Fund the treasury before the curator can move the range.');
+  expect(query('Settle trial').disabled).toBe(true);
+  round = { ...round, phase: 2, treasuryFunded: true, maturity: now, deadline: now + 60 };
+  await act(async () => vi.advanceTimersByTimeAsync(15000));
+  shown('Any wallet can submit settlement.');
+  expect(query('Settle trial').disabled).toBe(true);
+  await click('Connect to manage trial');
+  expect(query('Settle trial').disabled).toBe(false);
+  await click('Settle trial');
+  expect(rpc.performAction).toHaveBeenCalledWith('settle', round, { account: other, provider }, expect.any(Function), expect.any(Function));
 });
 
 it('copies a canonical link and exposes a selectable fallback when the clipboard is unavailable', async () => {

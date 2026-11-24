@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { actionsFor, addressOf, dollars, errorMessage, PHASES, shortAddress, targetTick } from './model.js';
+import { actionsFor, addressOf, dollars, errorMessage, shortAddress, targetTick } from './model.js';
 import { blockTime, connect, createTrial, EXPLORER, labels, performAction, readRound } from './network.js';
 import { MarketWorkspace } from './terminal.jsx';
+import { TrialActions } from './trial-actions.jsx';
 import proof from './proof.json';
 import './style.css';
 
@@ -31,7 +32,7 @@ function recordTrial(address) {
 }
 
 function initialAddress() {
-  return addressOf(new URLSearchParams(window.location.search).get('round') || '') || demoVaults[1];
+  return addressOf(new URLSearchParams(window.location.search).get('round') || '') || readLocalTrials()[0] || demoVaults[1];
 }
 
 function IconArrow({ diagonal = false }) {
@@ -197,7 +198,12 @@ function App() {
   }
 
   const available = liveRound && !loadError ? actionsFor(liveRound, session?.account, time) : [];
+  const poolActions = available.filter(action => ['cancel', 'tradeUp', 'tradeDown'].includes(action));
   const hashLink = hash ? <Explorer type="tx" value={hash}>View submitted transaction</Explorer> : null;
+
+  function runAction(action) {
+    return execute(account => performAction(action, round, account, announce, targetTick), `${labels[action]} confirmed.`);
+  }
 
   return <>
     <header className="site-header">
@@ -246,12 +252,18 @@ function App() {
         <MarketWorkspace address={selected} round={liveRound} revision={updated} loading={!round && !loadError}
           controls={<>
             <div className="round-toolbar panel">
-              <div className="round-tabs" role="group" aria-label="Available rounds">
-                {demoVaults.map((address, i) => <button key={address} aria-pressed={demoIndex === i} onClick={() => navigate(address)}>
-                  <span className={i === 0 ? 'tab-dot pos' : 'tab-dot neg'} />{demoLabels[i]}
-                </button>)}
-                {localTrials.map(address => <button key={address} aria-pressed={selected === address} onClick={() => navigate(address)}>{shortAddress(address)}</button>)}
-                {demoIndex < 0 && !localTrials.includes(selected) && <span aria-current="location" className="imported-round">{shortAddress(selected)}</span>}
+              <div className="vault-picker">
+                <div className="round-tabs" role="group" aria-label="Demo examples">
+                  <span className="round-group-label">Demo examples</span>
+                  {demoVaults.map((address, i) => <button key={address} aria-pressed={demoIndex === i} onClick={() => navigate(address)}>
+                    <span className={i === 0 ? 'tab-dot pos' : 'tab-dot neg'} />{demoLabels[i]}
+                  </button>)}
+                </div>
+                {localTrials.length > 0 && <div className="round-tabs" role="group" aria-label="Saved trials">
+                  <span className="round-group-label">Saved trials</span>
+                  {localTrials.map(address => <button key={address} aria-pressed={selected === address} onClick={() => navigate(address)}>{shortAddress(address)}</button>)}
+                </div>}
+                {demoIndex < 0 && !localTrials.includes(selected) && <span aria-current="location" className="imported-round">Open vault {shortAddress(selected)}</span>}
               </div>
               <div className="round-tools">
                 <form className="open-form" onSubmit={openRound}>
@@ -266,6 +278,8 @@ function App() {
             {loadError && round && <p className="source-warning" role="status">
               {receipt ? 'Showing the recorded on-chain result while the RPC is unavailable.' : 'The last result is visible. Refresh the round to re-enable wallet actions.'}
             </p>}
+            <TrialActions round={round} time={time} demo={Boolean(receipt)} failed={Boolean(loadError)}
+              connected={Boolean(session)} busy={busy} available={available} onConnect={openWallet} onAction={runAction} />
           </>}
           comparison={<section className="compare" aria-labelledby="comparison-title">
             <div className="panel-head"><div>
@@ -280,20 +294,17 @@ function App() {
             {shareStatus && <div className="share-result"><p role="status">{shareStatus}</p><input aria-label="Trial link" value={roundLink.href} readOnly onFocus={event => event.currentTarget.select()}/></div>}
           </section>}
           settlement={<section className="panel settlement" aria-labelledby="settlement-title">
-            <div className="ticket-title"><div><span className="section-label">Trial ticket</span><h2 id="settlement-title">Settlement</h2></div>
-              <span className="status-chip"><i />{round ? PHASES[round.phase] : loadError ? 'Unavailable' : 'Loading'}</span></div>
+            <div className="ticket-title"><h2 id="settlement-title">Settlement details</h2></div>
             {round?.phase === 3 ? <>
               <div className="payout"><strong>{dollars(round.payment)}</strong><span>demo USDC</span></div>
               <p className="payout-label">{round.payment === 0n ? 'No performance payment' : `${receipt ? 'Paid' : 'Credited'} to the ${round.curatorEarns ? 'curator' : 'treasury'}`}</p>
             </> : <p className="payout-label">The contract compares both positions at the same Uniswap price when the trial closes.</p>}
             <dl className="specs"><div><dt>Performance share</dt><dd>20%</dd></div><div><dt>Payment cap</dt><dd>100 demo USDC</dd></div></dl>
             {receipt ? <Explorer type="tx" value={receipt.settlement}>View settlement receipt</Explorer> : null}
-            {available.length > 0 && <div className="actions">
-              {available.map(action => <button key={action} className={['claim','settle','start','fundTreasury','fundBond'].includes(action) ? 'primary' : 'secondary'} disabled={busy}
-                onClick={() => execute(account => performAction(action, round, account, announce, targetTick), `${labels[action]} confirmed.`)}>{labels[action]} <IconArrow /></button>)}
+            {poolActions.length > 0 && <div className="actions">
+              {poolActions.map(action => <button key={action} className="secondary" disabled={busy}
+                onClick={() => runAction(action)}>{labels[action]} <IconArrow /></button>)}
             </div>}
-            {available.includes('refreshQuote') && <p className="helper quote-help">If the reference quote is stale, refresh the v3 market. Its price uses a 60-second observation window.</p>}
-            {!session && !receipt && <button className="secondary" onClick={openWallet} disabled={busy}>Connect to manage trial <IconArrow /></button>}
           </section>}
           history={receipt && <section className="activity" aria-labelledby="activity-title">
             <div className="activity-heading"><h2 id="activity-title">On-chain activity</h2><span>Unichain Sepolia</span></div>
@@ -345,7 +356,6 @@ function RoundSetup({ round, error }) {
       <strong>{label}</strong>
       <Explorer type="address" value={address}>{shortAddress(address)}</Explorer>
     </div>)}
-    {round.phase === 2 && <p className="helper">Settlement opens at {new Date(round.maturity * 1000).toLocaleTimeString()} your time.</p>}
   </div>;
 }
 
