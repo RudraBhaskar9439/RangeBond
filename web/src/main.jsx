@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Brand, DOCS } from './branding.jsx';
 import { actionsFor, addressOf, dollars, errorMessage, shortAddress, targetTick } from './model.js';
 import { blockTime, connect, createTrial, EXPLORER, labels, performAction, readRound } from './network.js';
 import { MarketWorkspace } from './terminal.jsx';
@@ -41,12 +42,6 @@ function IconArrow({ diagonal = false }) {
 
 function Explorer({ type, value: item, children }) {
   return <a href={`${EXPLORER}/${type}/${item}`} target="_blank" rel="noreferrer">{children} <IconArrow diagonal /></a>;
-}
-
-function Brand() {
-  return <a href="./" className="brand" aria-label="RangeBond home">
-    <span className="brand-mark" aria-hidden="true" /> <span>RangeBond</span>
-  </a>;
 }
 
 function App() {
@@ -212,7 +207,7 @@ function App() {
         <nav aria-label="Main navigation">
           <button aria-current={mode === 'rounds' || undefined} onClick={() => setMode('rounds')}>Terminal</button>
           <button aria-current={mode === 'create' || undefined} onClick={() => setMode('create')}>New trial</button>
-          <a href="https://github.com/RudraBhaskar9439/rangebond#reviewer-guide" target="_blank" rel="noreferrer">Docs <IconArrow diagonal /></a>
+          <a href={DOCS} target="_blank" rel="noreferrer">Docs <IconArrow diagonal /></a>
         </nav>
         <div className="header-controls">
           <span className="network-tag"><i />Unichain Sepolia</span>

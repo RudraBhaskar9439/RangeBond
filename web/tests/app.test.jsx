@@ -71,8 +71,9 @@ const submit = async id => {
   await act(async () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
 };
 const start = async path => {
-  window.history.replaceState(null, '', path || '/');
-  await act(async () => { await import('../src/main.jsx'); });
+  window.history.replaceState(null, '', path || '/?view=terminal');
+  document.title = 'RangeBond · Bonded Uniswap v4 trials';
+  await act(async () => { await import('../src/entry.js'); });
 };
 
 beforeEach(() => {
@@ -96,9 +97,34 @@ afterEach(async () => {
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
 
+it('starts on the landing page with both verified results and directs visitors to their trials', async () => {
+  await start('/');
+  shown('Prove the range.');
+  shown('How a trial works');
+  shown('Frequently asked questions');
+  expect(document.querySelector('a.home-button-primary').getAttribute('href')).toBe('./?view=terminal');
+  expect(rpc.readRound).not.toHaveBeenCalled();
+  expect(document.querySelector('nav a[href="#protocol"]').hash).toBe('#protocol');
+  expect(document.querySelector('nav a[href="#results"]').hash).toBe('#results');
+  expect(document.querySelector('nav a[href="#faq"]').hash).toBe('#faq');
+  const reports = document.querySelectorAll('.result-card');
+  expect(reports).toHaveLength(2);
+  for (const [i, round] of proof.rounds.entries()) {
+    expect(reports[i].querySelector('a').search).toBe('?round=' + round.vault);
+    expect(reports[i].querySelector('a[target="_blank"]').href).toBe('https://sepolia.uniscan.xyz/tx/' + round.settlement);
+  }
+  expect(document.querySelector('.hero-receipt a').search).toBe('?round=' + proof.addresses.LOSS_ROUND);
+  expect(document.querySelector('.home-footer a[href*="/address/"]').href).toBe('https://sepolia.uniscan.xyz/address/' + proof.factory_trial.factory);
+  const faq = document.querySelector('details');
+  await act(async () => faq.querySelector('summary').click());
+  expect(faq.open).toBe(true);
+  shown('RangeBond runs on Unichain Sepolia');
+});
+
 it('presents both verifiable demo results, using archive data during a Sepolia outage', async () => {
   rpc.readRound.mockRejectedValue(Error('RPC unavailable'));
-  await start('/');
+  await start('/?view=terminal');
+  expect(document.title).toBe('RangeBond Terminal · Unichain Sepolia');
   shown('Treasury claims');
   shown('15.71');
   shown('Paid to the treasury');
@@ -325,7 +351,7 @@ it('opens the latest saved trial and lets an independent wallet settle when the 
   rpc.connect.mockResolvedValue({ account: other, provider });
   let round = makeRound(vault, { bondFunded: true });
   rpc.readRound.mockImplementation(async () => round);
-  await start('/');
+  await start('/?view=terminal');
   expect(document.querySelector('[aria-label="Saved trials"] [aria-pressed="true"]').textContent).toBe('0x0000…0033');
   shown('Fund the treasury before the curator can move the range.');
   expect(query('Settle trial').disabled).toBe(true);

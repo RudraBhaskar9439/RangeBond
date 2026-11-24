@@ -55,6 +55,7 @@ The [README](../README.md#run-it-locally) installs the pinned dependencies. The 
 
 | Control | Verified behavior |
 | --- | --- |
+| Homepage navigation, **Launch terminal**, result links, FAQ | Visitors can jump to protocol details, expand questions, enter the terminal and open the exact recorded vault or settlement receipt. The homepage makes no RPC requests. |
 | Home, **Terminal**, **New trial**, **Create trial**, **Back to rounds** | Expected view, selection and accessible navigation. |
 | **Curator earns**, **Treasury claims**, saved trial buttons, **Open** | Correct trial values and URL, invalid input and unknown vaults reported, imported vault shown as the current selection. |
 | **Refresh round**, **Copy trial link** | Fresh data restores controls after an RPC error. Copy produces a round-specific URL and exposes a selectable fallback if the clipboard fails. |
