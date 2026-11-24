@@ -1,0 +1,35 @@
+name: Solidity verification
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.7.1
+      - run: npm ci
+      - run: forge fmt --check
+      - run: forge build
+      - run: forge test -vv
+      - name: Require full coverage
+        run: |
+          set -o pipefail
+          forge coverage --exclude-tests --no-match-coverage '^script/' --report summary --report lcov | tee coverage.txt
+          python3 script/check-coverage.py coverage.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solidity-coverage
+          path: |
+            coverage.txt
+            lcov.info

@@ -1,2 +1,94 @@
-# rebalance-warranty
-Rebalance Warranty, a Uniswap v4 hook for UHI11
+# Rebalance Warranty
+
+Rebalance Warranty is a Uniswap v4 hook for UHI11’s Performance & Strategy Hooks theme. A treasury funds two equal LP positions. A curator posts a USDC bond and reranges one position. The other stays at the original ticks as a live benchmark. When the round closes, the curator earns an agreed share of any improvement or pays that share of any shortfall. Both directions share a cap.
+
+The demo uses 20% and a cap of 100 demo USDC. The treasury reserves the maximum performance fee upfront. The curator escrows the same amount. Only the net difference settles between them.
+
+## Run it locally
+
+```sh
+git submodule update --init lib/v4-core lib/forge-std
+git -C lib/v4-core submodule update --init lib/solmate
+npm ci
+forge fmt --check
+forge build
+forge test -vv
+forge coverage --exclude-tests --no-match-coverage '^script/' --report summary --report lcov > coverage.txt
+python3 script/check-coverage.py coverage.txt
+```
+
+Versions used for verification are Foundry 1.7.1, Solidity 0.8.26, Uniswap v4-core v4.0.0, and the Uniswap v3-core 1.0.1 factory artifact. Git pins the Solidity dependencies and the npm lockfile pins the v3 artifact.
+
+## Contract flow
+
+| Contract | Responsibility |
+| --- | --- |
+| `WarrantyHook` | Binds one v4 pool and one vault. Guards vault-owned liquidity changes at the pool boundary and rejects pool donations. Other LPs can enter or exit and everyone can swap. |
+| `RoundVault` | Owns two salted v4 positions, holds both escrows, and separates each sleeve’s token inventory. Uses one unlock to burn and remint the trial, then one unlock to close both positions. |
+| `UniswapReferencePrice` | Reads observations from a separate factory-verified v3 market. Checks freshness, observation window, and harmonic liquidity before quoting USDC per WETH. |
+| `SettlementMath` | Marks each sleeve’s actual position proceeds and idle balances. Applies the agreed basis-point share and cap. |
+
+The curator can make one change while both positions’ relevant ranges contain the current price. The successor uses withdrawn inventory rather than an inventory swap. The benchmark stays funded in its original range. After maturity, any caller can settle within the grace window. If the window ends first, anyone can close the positions and refund the two escrows without a performance transfer. The assets and fees are marked at the actual closing transaction using the same reference quote. Each participant claims only their own credited balance.
+
+## Verification gates
+
+| Gate | Command or evidence |
+| --- | --- |
+| Real v4 mint, swap and close | `forge test --match-contract '^CoreFixtureTest$' -vv` |
+| Hook binding, mutation guards and public swaps | `forge test --match-contract '^HookPermissionsTest$' -vv` |
+| Funding, two matched positions and atomic move | `forge test --match-contract '^FundingAndMoveTest$' -vv` |
+| Real v3 observations, unit math and signed payouts | `forge test --match-contract '^ReferenceAndMathTest$' -vv` |
+| Settlement, cancellation, expiry and claims | `forge test --match-contract '^SettlementTest$' -vv` |
+| Escrow solvency and transition invariants | `forge test --match-contract '^RoundInvariantTest$' -vv` |
+| Actual v3 and v4 trading scenarios | `forge test --match-contract '^EndToEndTest$' -vv` |
+
+The test suite includes independent payout fixtures for an 80 USDC gain or shortfall, an exact tie, and both payout caps. The local end-to-end run using real v3 observations and v4 swaps produced a **12.938047 demo USDC** fee for the winning curator and a **16.583865 demo USDC** payment to the treasury when the active sleeve earned more swap fees but finished behind.
+
+The CI gate compares exact hit counts against every first-party Solidity file under `src/`. It covers line, statement, branch and function metrics. The stateful invariant handler exercises 128 sequences with depth 30. The deployment and test fixtures are verified through their own runs.
+
+## Unichain Sepolia rehearsal
+
+The official deployments used are v4 PoolManager `0x00B036B58a818B1BC34d502D3fE730Db729e62aC` and v3 Factory `0x1F98431c8aD98523631AE4a59f267346ea31F984`. The fork reference block is **68639046**. In a separate terminal, start a local fork.
+
+```sh
+anvil --fork-url https://sepolia.unichain.org --fork-block-number 68639046 --port 18545
+```
+
+Then run the same end-to-end suite against the deployed core contracts.
+
+```sh
+forge test --offline --disable-labels --fork-url http://127.0.0.1:18545 \
+  --match-contract '^EndToEndTest$' -vv
+```
+
+## Public demo flow
+
+The following workflow uses testnet assets and two separate rounds. `DeployDemo` seeds a v3 reference market, deploys two v4 hooks and vaults, funds both escrows, and prints the generated addresses. The authorized testnet signer acts as treasury and controls a separate testnet curator actor.
+
+1. Set `RPC_URL=https://sepolia.unichain.org` and `DEMO_SENDER` to your signing wallet’s public address.
+2. Preflight and check the gas estimate.
+
+   ```sh
+   forge script script/DeployDemo.s.sol:DeployDemo --offline --disable-labels \
+     --rpc-url "$RPC_URL" --sender "$DEMO_SENDER" -vv
+   ```
+
+3. Use the same command with `--broadcast --browser --slow` for browser-wallet signing. Save the printed results. Use the corresponding Foundry signing options for a hardware wallet or encrypted keystore.
+4. Export `ROUND` as the printed winning round, plus `POOL_ACTIONS` and `REFERENCE_MARKET`. Run the trade stage, wait until the printed maturity, then run settlement.
+
+   ```sh
+   forge script script/RunDemo.s.sol:RunDemo --offline --disable-labels \
+     --rpc-url "$RPC_URL" --sender "$DEMO_SENDER" --broadcast --browser --slow \
+     --sig 'trade(bool)' false
+   forge script script/RunDemo.s.sol:RunDemo --offline --disable-labels \
+     --rpc-url "$RPC_URL" --sender "$DEMO_SENDER" --broadcast --browser --slow \
+     --sig 'settleAndClaim(bool)' false
+   ```
+
+5. Set `ROUND` to the losing round and pass `true` to each stage. Allow a full 60-second reference window after its v3 trade before settling. Show the `TrialMoved`, `PositionFees`, `Settlement`, and `Claimed` logs and underlying demo USDC transfers. The amounts printed by the live run are authoritative.
+
+This demo uses controlled market flow and freely mintable test assets. The comparison measures the unchanged position against realized swaps, including the effect of pool liquidity on execution. The bond covers a capped share of underperformance, and the LP remains exposed to market movements. A production deployment would need independent security review and economic validation of its reference market, settlement window and fee incentives.
+
+- [Uniswap v4 deployments](https://developers.uniswap.org/docs/protocols/v4/deployments)
+- [Uniswap v3 Unichain deployments](https://developers.uniswap.org/docs/protocols/v3/deployments/v3-unichain-deployments)
+- [Foundry coverage](https://www.getfoundry.sh/reference/forge/coverage)
