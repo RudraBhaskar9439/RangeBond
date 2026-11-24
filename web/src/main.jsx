@@ -43,8 +43,12 @@ function Explorer({ type, value: item, children }) {
 
 function Brand() {
   return <a href="./" className="brand" aria-label="RangeBond home">
-    <span className="brand-mark" aria-hidden="true"><span/><span/></span><span>RangeBond</span>
+    <span className="brand-mark" aria-hidden="true" /> <span>RangeBond</span>
   </a>;
+}
+
+function PairMark() {
+  return <span className="pair-icons" aria-hidden="true"><i>♦</i><i>$</i></span>;
 }
 
 function App() {
@@ -207,33 +211,23 @@ function App() {
           <button aria-current={mode === 'create' || undefined} onClick={() => setMode('create')}>New trial</button>
           <a href="https://github.com/RudraBhaskar9439/rangebond#reviewer-guide" target="_blank" rel="noreferrer">Docs <IconArrow diagonal /></a>
         </nav>
-        <button className="wallet-button" onClick={openWallet} disabled={busy} title={session ? 'Disconnect wallet' : ''}>
-          <span className="wallet-dot"/>{session ? shortAddress(session.account) : 'Connect wallet'}
-        </button>
+        <div className="header-controls">
+          <span className="network-tag"><i />Unichain Sepolia</span>
+          <button className="wallet-button" onClick={openWallet} disabled={busy} title={session ? 'Disconnect wallet' : ''}>
+            <span className="wallet-icon" aria-hidden="true" />{session ? shortAddress(session.account) : 'Connect wallet'}
+          </button>
+        </div>
       </div>
     </header>
 
     <main className="shell">
-      <section className="hero">
+      <section className="hero" aria-labelledby="terminal-title">
         <div className="hero-copy">
-          <div className="network-tag"><span /> Unichain Sepolia <span className="network-divider" /> Demo assets</div>
-          <h1>Put a rebalance<br />to the test.</h1>
-          <p>Fund two equal Uniswap v4 positions. Move one range and use the other as a live benchmark. A curator bond backs the result.</p>
-          <button className="primary" disabled={busy} onClick={() => {setMode('create'); setWalletError('');}}>Create trial <IconArrow /></button>
+          <span className="hero-context">UNISWAP V4 <span aria-hidden="true">/</span> TESTNET</span>
+          <h1 id="terminal-title">Strategy terminal</h1>
+          <p>Benchmark a Uniswap v4 rebalance against an unchanged position. A curator bond backs the result.</p>
         </div>
-        <figure className="range-diagram">
-          <figcaption>Original and curated liquidity ranges</figcaption>
-          <div className="range-grid">
-            <div className="price-marker" aria-hidden="true" />
-            <div className="range-band range-original"><span />Original range</div>
-            <div className="range-band range-curated"><span />Curated range</div>
-          </div>
-          <div className="range-axis"><span>Lower price</span><span>Higher price</span></div>
-          <div className="hero-terms">
-            <div><span>Performance share</span><strong>20%</strong></div>
-            <div><span>Payment cap</span><strong>100 <small>demo USDC</small></strong></div>
-          </div>
-        </figure>
+        <button className="primary" disabled={busy} onClick={() => {setMode('create'); setWalletError('');}}>Create trial <IconArrow /></button>
       </section>
 
       {(progress || walletError) && <div role={walletError ? 'alert' : 'status'} className={walletError ? 'notice error' : 'notice'}>
@@ -262,7 +256,10 @@ function App() {
         </form>
       </section> : <>
         <div className="section-top">
-          <div><h2>Trial rounds</h2><p>Compare a curated range with the original position.</p></div>
+          <div className="market">
+            <PairMark />
+            <div><h2>WETH <span>/</span> USDC</h2><p>Uniswap v4 concentrated liquidity</p></div>
+          </div>
           <form className="open-form" onSubmit={openRound}>
             <label htmlFor="open-address" className="sr-only">Open vault address</label>
             <input id="open-address" placeholder="Open vault address" value={roundInput} onChange={e => setRoundInput(e.target.value)}/>
@@ -270,7 +267,8 @@ function App() {
           </form>
         </div>
         <div className="round-toolbar">
-          <div className="round-tabs" aria-label="Available rounds">
+          <h2 className="sr-only">Trial rounds</h2>
+          <div className="round-tabs" role="group" aria-label="Available rounds">
             {demoVaults.map((address, i) => <button key={address} aria-pressed={demoIndex === i} onClick={() => navigate(address)}>
               <span className={i === 0 ? 'tab-dot pos' : 'tab-dot neg'} />{demoLabels[i]}
             </button>)}
@@ -285,12 +283,11 @@ function App() {
         <div className="dashboard" aria-busy={!round && !loadError}>
           <section className="panel compare" aria-labelledby="comparison-title">
             <div className="panel-head"><div>
-              <span className="section-label">{receipt ? 'Completed demo' : 'Your trial'}</span>
+              <span className="section-label">{receipt ? 'Completed demo' : 'Vault comparison'}</span>
               <h2 id="comparison-title">Range performance</h2>
             </div><span className="status-chip"><i />{round ? PHASES[round.phase] : loadError ? 'Unavailable' : 'Loading'}</span></div>
             {round?.phase === 3 ? <Comparison round={round} receipt={receipt} /> : <RoundSetup round={round} error={loadError} />}
             <div className="panel-foot">
-              <span className="pair"><span className="pair-icons" aria-hidden="true"><i>◇</i><i>$</i></span> WETH / USDC</span>
               <Explorer type="address" value={selected}>Vault {shortAddress(selected)}</Explorer>
               {round && <button type="button" className="link-button" onClick={shareRound}>Copy trial link</button>}
             </div>
@@ -312,10 +309,14 @@ function App() {
             {!session && !receipt && <button className="secondary" onClick={openWallet} disabled={busy}>Connect to manage trial <IconArrow /></button>}
           </section>
         </div>
-        {receipt && <section className="activity panel" aria-label="On-chain activity">
-          <div><span className="section-label">Unichain Sepolia</span><h2>On-chain activity</h2></div>
+        {receipt && <section className="activity panel" aria-labelledby="activity-title">
+          <div className="activity-heading"><h2 id="activity-title">On-chain activity</h2><span>Unichain Sepolia</span></div>
           {[[receipt.rebalance,'Range moved'],[receipt.settlement,'Round settled'],[receipt.payee_claim,'Payout claimed']].map(([tx,label]) =>
-            <div className="activity-row" key={tx}><span className="activity-check" aria-hidden="true">✓</span><strong>{label}</strong><Explorer type="tx" value={tx}>View transaction</Explorer></div>
+            <div className="activity-row" key={tx}>
+              <div><span className="activity-check" aria-hidden="true">✓</span><strong>{label}</strong></div>
+              <code>{shortAddress(tx)}</code>
+              <Explorer type="tx" value={tx}>View transaction</Explorer>
+            </div>
           )}
         </section>}
       </>}
@@ -330,12 +331,15 @@ function Comparison({ round, receipt }) {
   const abs = ahead < 0n ? -ahead : ahead;
   const max = round.trialValue > round.benchmarkValue ? round.trialValue : round.benchmarkValue;
   return <>
-    <div className="compare-meta"><strong>Final position value</strong><span className={ahead < 0n ? 'delta neg' : 'delta pos'}>{sign}{dollars(abs)} USDC vs. benchmark</span></div>
-    <div className="bars">
-      {[[round.trialValue, 'Trial range', 'trial-bar'],[round.benchmarkValue, 'Original range', 'base-bar']].map(([amount, label, theme]) =>
-        <div className="bar-row" key={label}><span>{label}</span><div className="bar-track"><div className={theme} style={{width: `${max > 0 ? Number(amount * 10000n / max) / 100 : 0}%`}} /></div><strong>{dollars(amount)}</strong></div>
-      )}
-    </div>
+    <figure className="value-chart">
+      <figcaption className="compare-meta"><strong>Final position value</strong><span className={ahead < 0n ? 'delta neg' : 'delta pos'}>{sign}{dollars(abs)} USDC vs. benchmark</span></figcaption>
+      <div className="bars">
+        {[[round.trialValue, 'Trial range', 'trial-bar'],[round.benchmarkValue, 'Original range', 'base-bar']].map(([amount, label, theme]) =>
+          <div className="bar-row" key={label}><span>{label}</span><div className="bar-track"><div className={theme} style={{width: `${max > 0 ? Number(amount * 10000n / max) / 100 : 0}%`}} /></div><strong>{dollars(amount)}</strong></div>
+        )}
+        <div className="chart-axis" aria-hidden="true"><span>0</span><span>{dollars(max)} demo USDC</span></div>
+      </div>
+    </figure>
     {receipt && <div className="fee-note"><strong>Trading fees</strong><span>Trial <b>{dollars(value(receipt.trial_fees_usdc))}</b></span><span>Original <b>{dollars(value(receipt.benchmark_fees_usdc))}</b></span></div>}
   </>;
 }
