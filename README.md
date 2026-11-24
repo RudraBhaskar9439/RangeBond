@@ -61,6 +61,8 @@ forge test --offline --disable-labels --fork-url http://127.0.0.1:18545 \
   --match-contract '^EndToEndTest$' -vv
 ```
 
+The deployment, trading, and settlement scripts also ran end to end on this fork. The winning round credited **12.938047 demo USDC** to the curator. The losing round credited **15.712128 demo USDC** from the bond to the treasury. Runtime comparison matched the deployed hook, vault, and reference adapter to the local build. The fork used a default Anvil account and simulated test assets.
+
 ## Public demo flow
 
 The following workflow uses testnet assets and two separate rounds. `DeployDemo` seeds a v3 reference market, deploys two v4 hooks and vaults, funds both escrows, and prints the generated addresses. The authorized testnet signer acts as treasury and controls a separate testnet curator actor.
@@ -86,6 +88,12 @@ The following workflow uses testnet assets and two separate rounds. `DeployDemo`
    ```
 
 5. Set `ROUND` to the losing round and pass `true` to each stage. Allow a full 60-second reference window after its v3 trade before settling. Show the `TrialMoved`, `PositionFees`, `Settlement`, and `Claimed` logs and underlying demo USDC transfers. The amounts printed by the live run are authoritative.
+
+To verify runtime without uploading private source, compare the deployed code to the optimized build artifact. Check immutable values separately through the corresponding contract getters.
+
+```sh
+python3 script/verify-runtime.py --rpc-url "$RPC_URL" out/RoundVault.sol/RoundVault.json "$ROUND"
+```
 
 This demo uses controlled market flow and freely mintable test assets. The comparison measures the unchanged position against realized swaps, including the effect of pool liquidity on execution. The bond covers a capped share of underperformance, and the LP remains exposed to market movements. A production deployment would need independent security review and economic validation of its reference market, settlement window and fee incentives.
 
