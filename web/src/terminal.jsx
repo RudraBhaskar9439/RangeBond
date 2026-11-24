@@ -1,14 +1,43 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CandlestickSeries, HistogramSeries, LineSeries, createChart } from 'lightweight-charts';
-import { candlesFromTrades, INTERVALS, readRecentMarket, volumeSeries } from './market.js';
+import { candlesFromTrades, INTERVALS, marketSummary, readRecentMarket, volumeSeries } from './market.js';
 import { errorMessage } from './model.js';
 import { EXPLORER } from './network.js';
 import archive from './market-archive.json';
 
 const emptyTrades = [];
 const chartPrice = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const percent = new Intl.NumberFormat('en-US', {
+  style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'
+});
 const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC' });
 const money = n => chartPrice.format(n);
+
+function InstrumentBar({ data, recorded }) {
+  const trades = data?.trades ?? emptyTrades;
+  const spot = data?.spot ?? null;
+  const { change, high, low, volume } = marketSummary(trades, data?.openingPrice, spot);
+  const drift = change === null ? null : percent.format(change);
+  const metrics = [
+    ['Pool price', spot, 'market-quote'],
+    ['Window change', drift, undefined, Math.sign(change)],
+    ['Window high', high],
+    ['Window low', low],
+    ['Volume (USDC)', data ? volume : null]
+  ];
+
+  return <section className="instrument panel" aria-label="Pool market data">
+    <div className="instrument-pair">
+      <span className="pair-icons" aria-hidden="true"><i>♦</i><i>$</i></span>
+      <div><h1>WETH<span>/</span>USDC</h1><p>{recorded ? 'Recorded trial' : 'Recent pool activity'} · Uniswap v4</p></div>
+    </div>
+    <dl className="market-metrics">
+      {metrics.map(([label, number, theme, direction]) => <div key={label} className={theme} data-direction={direction}>
+        <dt>{label}</dt><dd>{number === null ? '—' : typeof number === 'number' ? money(number) : number}</dd>
+      </div>)}
+    </dl>
+  </section>;
+}
 
 function useMarket(address, round, revision) {
   const [last, setLast] = useState(null);
@@ -44,17 +73,20 @@ function ChartCanvas({ bars, mode, seconds, onHover }) {
   useEffect(() => {
     const chart = createChart(host.current, {
       autoSize: true,
-      layout: { background: { color: '#0c121c' }, textColor: '#a5b1c5', attributionLogo: true },
-      grid: { vertLines: { color: '#1c283a' }, horzLines: { color: '#1c283a' } },
-      rightPriceScale: { borderColor: '#29354a', scaleMargins: { top: .12, bottom: .23 } },
-      timeScale: { borderColor: '#29354a', timeVisible: true, secondsVisible: true, rightOffset: 1, maxBarSpacing: 92 },
+      layout: { background: { color: '#0e141b' }, textColor: '#a5b1c5', attributionLogo: true },
+      grid: { vertLines: { color: '#202a35' }, horzLines: { color: '#202a35' } },
+      rightPriceScale: { borderColor: '#2c3643', scaleMargins: { top: .12, bottom: .23 } },
+      timeScale: {
+        borderColor: '#2c3643', timeVisible: true, secondsVisible: true, fixLeftEdge: true,
+        rightOffset: 1, maxBarSpacing: 92
+      },
       handleScroll: { vertTouchDrag: false },
       localization: { locale: 'en-US' }
     });
     const price = mode === 'Candles' ? chart.addSeries(CandlestickSeries, {
       upColor: '#55d8aa', downColor: '#f67587', borderVisible: false,
       wickUpColor: '#83e6c2', wickDownColor: '#f79aaa', priceLineColor: '#a6b7d3'
-    }) : chart.addSeries(LineSeries, { color: '#f67587', lineWidth: 2, priceLineColor: '#a6b7d3' });
+    }) : chart.addSeries(LineSeries, { color: '#f5a862', lineWidth: 2, priceLineColor: '#a6b7d3' });
     const volume = chart.addSeries(HistogramSeries, { priceScaleId: '', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false });
     volume.priceScale().applyOptions({ scaleMargins: { top: .75, bottom: .04 } });
     chart.subscribeCrosshairMove(({ time }) => onHover(time));
@@ -76,7 +108,7 @@ function ChartCanvas({ bars, mode, seconds, onHover }) {
   return <div className="chart-host" ref={host} role="img" aria-label="WETH price and swap volume. Pricing and size of individual swaps are shown in recent trades." />;
 }
 
-function MarketChart({ data, recorded, error, address }) {
+function MarketChart({ data, error, address }) {
   const [seconds, setSeconds] = useState(1);
   const [mode, setMode] = useState('Candles');
   const [focusTime, setFocusTime] = useState(null);
@@ -87,10 +119,7 @@ function MarketChart({ data, recorded, error, address }) {
 
   return <section className="panel market-chart" aria-labelledby="market-chart-title">
     <div className="market-chart-head">
-      <div><h2 id="market-chart-title">Market chart</h2><p>{recorded ? 'Recorded trial' : 'Unichain Sepolia'} · Uniswap v4</p></div>
-      <div className="market-last"><strong>{data?.spot == null ? '—' : money(data.spot)}</strong><span>Pool price · demo USDC</span></div>
-    </div>
-    <div className="chart-tools">
+      <h2 id="market-chart-title">Market chart</h2>
       <div className="chart-toggle" role="group" aria-label="Candle interval">
         {INTERVALS.map(interval => <button key={interval} type="button" aria-pressed={seconds === interval} onClick={() => setSeconds(interval)}>
           {interval === 60 ? '1m' : `${interval}s`}
@@ -119,7 +148,7 @@ function TradeTape({ trades }) {
     <div className="tape-heading"><h2 id="trade-tape-title">Recent trades</h2><span>{trades.length} {trades.length === 1 ? 'swap' : 'swaps'} in feed</span></div>
     {trades.length > 0 ? <table>
       <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Side</th><th scope="col">Price</th><th scope="col">USDC</th></tr></thead>
-      <tbody>{trades.slice(-8).reverse().map(trade => <tr key={`${trade.hash}:${trade.index}`}>
+      <tbody>{trades.slice(-12).reverse().map(trade => <tr key={`${trade.hash}:${trade.index}`}>
         <td><a href={`${EXPLORER}/tx/${trade.hash}`} target="_blank" rel="noreferrer" aria-label={`View swap at ${clock.format(trade.time * 1000)} UTC`}>
           {clock.format(trade.time * 1000)} <span aria-hidden="true">↗</span></a></td>
         <td className={trade.side.toLowerCase()}>{trade.side}</td><td>{money(trade.execution)}</td><td>{money(trade.volume)}</td>
@@ -128,16 +157,28 @@ function TradeTape({ trades }) {
   </section>;
 }
 
-export function MarketWorkspace({ address, round, revision, comparison, settlement, loading }) {
+function PositionsDock({ comparison, history }) {
+  const [showHistory, setShowHistory] = useState(false);
+  return <div className="positions-dock panel">
+    {history && <div className="dock-tabs" role="group" aria-label="Trial details">
+      <button type="button" aria-pressed={!showHistory} onClick={() => setShowHistory(false)}>Positions</button>
+      <button type="button" aria-pressed={showHistory} onClick={() => setShowHistory(true)}>On-chain history</button>
+    </div>}
+    <div hidden={showHistory}>{comparison}</div>
+    {history && <div hidden={!showHistory}>{history}</div>}
+  </div>;
+}
+
+export function MarketWorkspace({ address, round, revision, controls, comparison, settlement, history, loading }) {
   const { data, recorded, error } = useMarket(address, round, revision);
-  return <div className="dashboard terminal-dashboard" aria-busy={loading}>
-    <div className="terminal-column">
-      <MarketChart key={address} data={data} recorded={recorded} error={error} address={address} />
-      {comparison}
-    </div>
-    <div className="terminal-column">
+  return <div className="market-workspace" aria-busy={loading}>
+    <InstrumentBar data={data} recorded={recorded} />
+    {controls}
+    <div className="terminal-dashboard">
+      <MarketChart key={address} data={data} error={error} address={address} />
       {settlement}
       <TradeTape trades={data?.trades ?? emptyTrades} />
+      <PositionsDock key={address} comparison={comparison} history={history} />
     </div>
   </div>;
 }

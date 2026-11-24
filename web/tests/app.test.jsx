@@ -120,8 +120,13 @@ it('presents both verifiable demo results, using archive data during a Sepolia o
   await click('Back to rounds');
   shown('Range performance');
   await click('New trial');
-  await click('Rounds');
+  await click('Terminal');
   shown('Range performance');
+  await click('On-chain history');
+  expect(document.querySelector('.activity').parentElement.hidden).toBe(false);
+  expect(document.querySelector('.compare').parentElement.hidden).toBe(true);
+  await click('Positions');
+  expect(document.querySelector('.compare').parentElement.hidden).toBe(false);
 });
 
 it('loads a shared vault and surfaces invalid addresses, pending reads, and registry errors', async () => {

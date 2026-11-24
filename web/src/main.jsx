@@ -48,10 +48,6 @@ function Brand() {
   </a>;
 }
 
-function PairMark() {
-  return <span className="pair-icons" aria-hidden="true"><i>♦</i><i>$</i></span>;
-}
-
 function App() {
   const [selected, setSelected] = useState(initialAddress);
   const [mode, setMode] = useState('rounds');
@@ -208,7 +204,7 @@ function App() {
       <div className="header-inner">
         <Brand />
         <nav aria-label="Main navigation">
-          <button aria-current={mode === 'rounds' || undefined} onClick={() => setMode('rounds')}>Rounds</button>
+          <button aria-current={mode === 'rounds' || undefined} onClick={() => setMode('rounds')}>Terminal</button>
           <button aria-current={mode === 'create' || undefined} onClick={() => setMode('create')}>New trial</button>
           <a href="https://github.com/RudraBhaskar9439/rangebond#reviewer-guide" target="_blank" rel="noreferrer">Docs <IconArrow diagonal /></a>
         </nav>
@@ -222,23 +218,14 @@ function App() {
     </header>
 
     <main className="shell">
-      <section className="hero" aria-labelledby="terminal-title">
-        <div className="hero-copy">
-          <span className="hero-context">UNISWAP V4 <span aria-hidden="true">/</span> TESTNET</span>
-          <h1 id="terminal-title">Strategy terminal</h1>
-          <p>Benchmark a Uniswap v4 rebalance against an unchanged position. A curator bond backs the result.</p>
-        </div>
-        <button className="primary" disabled={busy} onClick={() => {setMode('create'); setWalletError('');}}>Create trial <IconArrow /></button>
-      </section>
-
       {(progress || walletError) && <div role={walletError ? 'alert' : 'status'} className={walletError ? 'notice error' : 'notice'}>
         <span>{walletError || progress}</span>{hashLink}
       </div>}
 
       {mode === 'create' ? <section className="panel create-panel" aria-labelledby="create-title">
-        <div>
+        <div className="create-intro">
           <span className="section-label">New round</span>
-          <h2 id="create-title">Create a bonded trial</h2>
+          <h1 id="create-title">Create a bonded trial</h1>
           <p>Your wallet becomes the treasury. The curator uses their own wallet to post a bond and move one position.</p>
           <div className="create-details">
             <div><strong>15 WETH + 50,000 USDC</strong><span>Demo budget per position</span></div>
@@ -255,38 +242,36 @@ function App() {
           <button className="primary" disabled={busy} type="submit">Create on Unichain <IconArrow /></button>
           <button className="link-button" type="button" onClick={() => setMode('rounds')}>Back to rounds</button>
         </form>
-      </section> : <>
-        <div className="section-top">
-          <div className="market">
-            <PairMark />
-            <div><h2>WETH <span>/</span> USDC</h2><p>Uniswap v4 concentrated liquidity</p></div>
-          </div>
-          <form className="open-form" onSubmit={openRound}>
-            <label htmlFor="open-address" className="sr-only">Open vault address</label>
-            <input id="open-address" placeholder="Open vault address" value={roundInput} onChange={e => setRoundInput(e.target.value)}/>
-            <button className="secondary" type="submit">Open <IconArrow diagonal /></button>
-          </form>
-        </div>
-        <div className="round-toolbar">
-          <h2 className="sr-only">Trial rounds</h2>
-          <div className="round-tabs" role="group" aria-label="Available rounds">
-            {demoVaults.map((address, i) => <button key={address} aria-pressed={demoIndex === i} onClick={() => navigate(address)}>
-              <span className={i === 0 ? 'tab-dot pos' : 'tab-dot neg'} />{demoLabels[i]}
-            </button>)}
-            {localTrials.map(address => <button key={address} aria-pressed={selected === address} onClick={() => navigate(address)}>{shortAddress(address)}</button>)}
-            {demoIndex < 0 && !localTrials.includes(selected) && <span aria-current="location" className="imported-round">{shortAddress(selected)}</span>}
-          </div>
-          <button type="button" className="secondary compact" disabled={busy} onClick={() => setUpdated(n => n + 1)}>Refresh round</button>
-        </div>
-        {loadError && round && <p className="source-warning" role="status">
-          {receipt ? 'Showing the recorded on-chain result while the RPC is unavailable.' : 'The last result is visible. Refresh the round to re-enable wallet actions.'}
-        </p>}
+      </section> :
         <MarketWorkspace address={selected} round={liveRound} revision={updated} loading={!round && !loadError}
-          comparison={<section className="panel compare" aria-labelledby="comparison-title">
+          controls={<>
+            <div className="round-toolbar panel">
+              <div className="round-tabs" role="group" aria-label="Available rounds">
+                {demoVaults.map((address, i) => <button key={address} aria-pressed={demoIndex === i} onClick={() => navigate(address)}>
+                  <span className={i === 0 ? 'tab-dot pos' : 'tab-dot neg'} />{demoLabels[i]}
+                </button>)}
+                {localTrials.map(address => <button key={address} aria-pressed={selected === address} onClick={() => navigate(address)}>{shortAddress(address)}</button>)}
+                {demoIndex < 0 && !localTrials.includes(selected) && <span aria-current="location" className="imported-round">{shortAddress(selected)}</span>}
+              </div>
+              <div className="round-tools">
+                <form className="open-form" onSubmit={openRound}>
+                  <label htmlFor="open-address" className="sr-only">Open vault address</label>
+                  <input id="open-address" placeholder="Open vault address" value={roundInput} onChange={e => setRoundInput(e.target.value)}/>
+                  <button className="secondary" type="submit">Open <IconArrow diagonal /></button>
+                </form>
+                <button type="button" className="secondary" disabled={busy} onClick={() => setUpdated(n => n + 1)}>Refresh round</button>
+                <button type="button" className="primary" disabled={busy} onClick={() => {setMode('create'); setWalletError('');}}>Create trial <IconArrow /></button>
+              </div>
+            </div>
+            {loadError && round && <p className="source-warning" role="status">
+              {receipt ? 'Showing the recorded on-chain result while the RPC is unavailable.' : 'The last result is visible. Refresh the round to re-enable wallet actions.'}
+            </p>}
+          </>}
+          comparison={<section className="compare" aria-labelledby="comparison-title">
             <div className="panel-head"><div>
               <span className="section-label">{receipt ? 'Completed demo' : 'Vault comparison'}</span>
               <h2 id="comparison-title">Range performance</h2>
-            </div><span className="status-chip"><i />{round ? PHASES[round.phase] : loadError ? 'Unavailable' : 'Loading'}</span></div>
+            </div></div>
             {round?.phase === 3 ? <Comparison round={round} receipt={receipt} /> : <RoundSetup round={round} error={loadError} />}
             <div className="panel-foot">
               <Explorer type="address" value={selected}>Vault {shortAddress(selected)}</Explorer>
@@ -295,7 +280,8 @@ function App() {
             {shareStatus && <div className="share-result"><p role="status">{shareStatus}</p><input aria-label="Trial link" value={roundLink.href} readOnly onFocus={event => event.currentTarget.select()}/></div>}
           </section>}
           settlement={<section className="panel settlement" aria-labelledby="settlement-title">
-            <div className="panel-head"><div><span className="section-label">Curator bond</span><h2 id="settlement-title">Settlement</h2></div><span className="settle-symbol" aria-hidden="true">↔</span></div>
+            <div className="ticket-title"><div><span className="section-label">Trial ticket</span><h2 id="settlement-title">Settlement</h2></div>
+              <span className="status-chip"><i />{round ? PHASES[round.phase] : loadError ? 'Unavailable' : 'Loading'}</span></div>
             {round?.phase === 3 ? <>
               <div className="payout"><strong>{dollars(round.payment)}</strong><span>demo USDC</span></div>
               <p className="payout-label">{round.payment === 0n ? 'No performance payment' : `${receipt ? 'Paid' : 'Credited'} to the ${round.curatorEarns ? 'curator' : 'treasury'}`}</p>
@@ -309,18 +295,17 @@ function App() {
             {available.includes('refreshQuote') && <p className="helper quote-help">If the reference quote is stale, refresh the v3 market. Its price uses a 60-second observation window.</p>}
             {!session && !receipt && <button className="secondary" onClick={openWallet} disabled={busy}>Connect to manage trial <IconArrow /></button>}
           </section>}
-        />
-        {receipt && <section className="activity panel" aria-labelledby="activity-title">
-          <div className="activity-heading"><h2 id="activity-title">On-chain activity</h2><span>Unichain Sepolia</span></div>
-          {[[receipt.rebalance,'Range moved'],[receipt.settlement,'Round settled'],[receipt.payee_claim,'Payout claimed']].map(([tx,label]) =>
-            <div className="activity-row" key={tx}>
-              <div><span className="activity-check" aria-hidden="true">✓</span><strong>{label}</strong></div>
-              <code>{shortAddress(tx)}</code>
-              <Explorer type="tx" value={tx}>View transaction</Explorer>
-            </div>
-          )}
-        </section>}
-      </>}
+          history={receipt && <section className="activity" aria-labelledby="activity-title">
+            <div className="activity-heading"><h2 id="activity-title">On-chain activity</h2><span>Unichain Sepolia</span></div>
+            {[[receipt.rebalance,'Range moved'],[receipt.settlement,'Round settled'],[receipt.payee_claim,'Payout claimed']].map(([tx,label]) =>
+              <div className="activity-row" key={tx}>
+                <div><span className="activity-check" aria-hidden="true">✓</span><strong>{label}</strong></div>
+                <code>{shortAddress(tx)}</code>
+                <Explorer type="tx" value={tx}>View transaction</Explorer>
+              </div>
+            )}
+          </section>}
+        />}
     </main>
     <footer className="site-footer">
       <span>RangeBond · Uniswap v4 testnet</span>

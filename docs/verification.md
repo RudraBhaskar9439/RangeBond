@@ -55,10 +55,11 @@ The [README](../README.md#run-it-locally) installs the pinned dependencies. The 
 
 | Control | Verified behavior |
 | --- | --- |
-| Home, **Rounds**, **New trial**, **Create trial**, **Back to rounds** | Expected view, selection and accessible navigation. |
+| Home, **Terminal**, **New trial**, **Create trial**, **Back to rounds** | Expected view, selection and accessible navigation. |
 | **Curator earns**, **Treasury claims**, saved trial buttons, **Open** | Correct trial values and URL, invalid input and unknown vaults reported, imported vault shown as the current selection. |
 | **Refresh round**, **Copy trial link** | Fresh data restores controls after an RPC error. Copy produces a round-specific URL and exposes a selectable fallback if the clipboard fails. |
 | **1s**, **5s**, **15s**, **1m**, **Candles**, **Line** | Rebucket and display recorded or recent v4 swaps, retain the same quote volume, and show crosshair values and receipt links. |
+| **Positions**, **On-chain history** | Switch between the range comparison and transaction receipts for recorded demo trials. |
 | **Connect wallet**, **Connect to manage trial**, connected wallet button | Account selection, chain add/switch handling, disconnect, wallet changes and declined requests. |
 | **Create on Unichain** | Validates the separate curator, predicts the hook, registers the vault, and preserves the receipt link. |
 | **Fund treasury**, **Post curator bond**, **Move trial range** | Role gates, exact token approvals and phase progression. |

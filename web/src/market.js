@@ -98,3 +98,17 @@ export function volumeSeries(bars, seconds) {
   }
   return points;
 }
+
+export function marketSummary(trades, openingPrice, spot) {
+  const open = openingPrice ?? trades[0]?.spot ?? null;
+  let high = open;
+  let low = open;
+  let volume = 0;
+  for (const trade of trades) {
+    high = Math.max(high, trade.spot);
+    low = Math.min(low, trade.spot);
+    volume += trade.volume;
+  }
+  const change = open === null || spot === null ? null : (spot - open) / open;
+  return { change, high, low, volume };
+}

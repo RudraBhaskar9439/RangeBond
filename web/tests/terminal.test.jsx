@@ -60,7 +60,9 @@ it('shows recorded swaps, changes intervals and display mode, and updates the OH
   show('Position results');
   show('Fund or settle');
   expect(mock.recent).not.toHaveBeenCalled();
-  expect(document.querySelectorAll('.trade-tape tbody tr')).toHaveLength(8);
+  expect(document.querySelectorAll('.trade-tape tbody tr')).toHaveLength(12);
+  const stats = [...document.querySelectorAll('.market-metrics dd')].map(item => item.textContent);
+  expect(stats.slice(0, 4)).toEqual(['2,006.25', '0.00%', '2,018.32', '1,994.25']);
 
   const first = mock.charts[0];
   const bars = first.byType.candle.setData.mock.lastCall[0];
@@ -86,6 +88,7 @@ it('shows recorded swaps, changes intervals and display mode, and updates the OH
   expect(mock.charts.at(-1).byType.candle).toBeDefined();
   await open(recordedLoss);
   show('6 swaps in feed');
+  expect(document.querySelector('[data-direction="-1"] dd').textContent).toMatch(/^-/);
   await open(recordedFactory);
   show('1 swap in feed');
 });

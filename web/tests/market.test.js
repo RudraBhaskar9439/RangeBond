@@ -5,7 +5,7 @@ const rpc = vi.hoisted(() => ({
 }));
 vi.mock('viem', async importOriginal => ({ ...await importOriginal(), createPublicClient: () => rpc }));
 
-import { candlesFromTrades, readRecentMarket, readSwapWindow, spotPrice, volumeSeries } from '../src/market.js';
+import { candlesFromTrades, marketSummary, readRecentMarket, readSwapWindow, spotPrice, volumeSeries } from '../src/market.js';
 
 const poolId = '0x' + 'aa'.repeat(32);
 const hash = '0x' + 'bb'.repeat(32);
@@ -69,4 +69,11 @@ it('keeps blank intervals between bars and compresses long gaps without fake vol
   expect(points.slice(0, 4).map(p => p.time)).toEqual([10, 11, 12, 92]);
   expect(points.filter(p => 'value' in p).map(p => p.value)).toEqual([4, 7, 2]);
   expect(points[1]).toEqual({ time: 11 });
+});
+
+it('summarizes highs, lows and measured volume from the current market window', () => {
+  const trades = [{ spot: 14, volume: 7 }, { spot: 12, volume: 3 }];
+  expect(marketSummary(trades, 10, 12)).toEqual({ change: .2, high: 14, low: 10, volume: 10 });
+  expect(marketSummary(trades, undefined, null)).toEqual({ change: null, high: 14, low: 12, volume: 10 });
+  expect(marketSummary([], undefined, 12)).toEqual({ change: null, high: null, low: null, volume: 0 });
 });
