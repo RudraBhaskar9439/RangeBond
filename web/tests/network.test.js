@@ -43,7 +43,7 @@ beforeEach(() => {
   mock.requestAddresses.mockResolvedValue([treasury]);
   mock.writeContract.mockResolvedValue(hash);
   mock.simulateContract.mockImplementation(async request => ({ request }));
-  mock.receipt.mockResolvedValue({ status: 'success', logs: [] });
+  mock.receipt.mockResolvedValue({ status: 'success', blockNumber: 100n, logs: [] });
   mock.getCode.mockResolvedValue(undefined);
   mock.readContract.mockImplementation(async ({functionName}) => {
     const values = {
@@ -110,9 +110,15 @@ it('fails safely if no hook address is found', async () => {
 });
 
 it('mints budgets and approves only the required amount before funding escrow', async () => {
+  for (const blockNumber of [100n, 101n, 102n, 103n]) {
+    mock.receipt.mockResolvedValueOnce({ status: 'success', blockNumber });
+  }
   await performAction('fundTreasury', base, session, progress, targetTick);
   expect(mock.simulateContract.mock.calls.map(([req])=>req.functionName)).toEqual(['mint','approve','mint','approve','fundTreasury']);
   expect(mock.simulateContract.mock.lastCall[0].args[0]).toBe(50_000_000000n);
+  expect(mock.simulateContract.mock.calls.map(([req])=>req.blockNumber)).toEqual([undefined, 100n, 101n, 102n, 103n]);
+  expect(mock.readContract.mock.calls.map(([req])=>req.blockNumber)).toEqual([undefined, 100n, 101n, 102n]);
+  expect(mock.writeContract.mock.lastCall[0]).not.toHaveProperty('blockNumber');
   mock.readContract.mockResolvedValue(10n ** 30n);
   mock.simulateContract.mockClear();
   await performAction('fundTreasury', { ...base, wethIs0:true }, session, progress, targetTick);
@@ -120,6 +126,24 @@ it('mints budgets and approves only the required amount before funding escrow', 
   expect(mock.simulateContract.mock.lastCall[0].args[0]).toBe(15n * 10n ** 18n);
   await performAction('fundBond', base, session, progress, targetTick);
   expect(mock.simulateContract.mock.lastCall[0].functionName).toBe('fundBond');
+});
+
+it('uses a freshly confirmed USDC approval even if latest would fail the funding preflight', async () => {
+  mock.readContract.mockResolvedValueOnce(30n * 10n**18n)
+    .mockResolvedValueOnce(30n * 10n**18n)
+    .mockResolvedValueOnce(100_100n * 10n**6n)
+    .mockResolvedValueOnce(0n);
+  const approvalBlock = 68660998n;
+  mock.receipt.mockResolvedValueOnce({ status: 'success', blockNumber: approvalBlock });
+  mock.simulateContract.mockImplementation(async request => {
+    if (request.functionName === 'fundTreasury' && request.blockNumber !== approvalBlock) {
+      throw Error('TRANSFER_FROM_FAILED');
+    }
+    return { request };
+  });
+  await performAction('fundTreasury', base, session, progress, targetTick);
+  expect(mock.writeContract.mock.calls.map(([req]) => req.functionName)).toEqual(['approve','fundTreasury']);
+  expect(mock.writeContract.mock.lastCall[0]).not.toHaveProperty('blockNumber');
 });
 
 it('encodes a single rerange and each terminal action', async () => {

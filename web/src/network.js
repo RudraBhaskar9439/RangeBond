@@ -73,7 +73,8 @@ const swapAbi = [parseAbiItem(
 
 export const chain = unichainSepolia;
 const client = createPublicClient({ chain, transport: http('https://sepolia.unichain.org', { timeout: 14000, retryCount: 1, batch: true }) });
-const read = (address, abi, functionName, args = []) => client.readContract({ address, abi, functionName, args });
+const read = (address, abi, functionName, args = [], blockNumber) =>
+  client.readContract({ address, abi, functionName, args, blockNumber });
 export const blockTime = async () => Number((await client.getBlock()).timestamp);
 
 export async function connect(provider) {
@@ -115,9 +116,12 @@ export async function readRound(address, knownDemo) {
   };
 }
 
-async function write(session, onProgress, label, address, abi, functionName, args = []) {
+async function write(session, onProgress, label, address, abi, functionName, args = [], blockNumber) {
+  onProgress(`${label} · checking on Sepolia`);
+  const { request: { blockNumber: _simulationBlock, ...request } } = await client.simulateContract({
+    account: session.account, address, abi, functionName, args, blockNumber
+  });
   onProgress(`${label} · review in your wallet`);
-  const { request } = await client.simulateContract({ account: session.account, address, abi, functionName, args });
   const hash = await session.wallet.writeContract(request);
   onProgress(`${label} · confirming on Sepolia`, hash);
   const receipt = await client.waitForTransactionReceipt({ hash, timeout: 120000 });
@@ -144,29 +148,37 @@ export async function createTrial(session, curator, onProgress) {
 
 const budgets = { weth: 15n * 10n ** 18n, usdc: 50_000n * 10n ** 6n };
 
-async function enableToken(session, onProgress, token, label, spender, amount) {
-  const balance = await read(token, tokenAbi, 'balanceOf', [session.account]);
+async function enableToken(session, onProgress, token, label, spender, amount, blockNumber) {
+  // A load-balanced RPC can serve an older latest block after a confirmed write.
+  // Pin dependent checks to the mined block that includes the latest prerequisite.
+  const balance = await read(token, tokenAbi, 'balanceOf', [session.account], blockNumber);
   if (balance < amount) {
-    await write(session, onProgress, `Mint demo ${label}`, token, tokenAbi, 'mint', [session.account, amount - balance]);
+    const receipt = await write(session, onProgress, `Mint demo ${label}`, token, tokenAbi, 'mint',
+      [session.account, amount - balance], blockNumber);
+    blockNumber = receipt.blockNumber;
   }
-  const allowance = await read(token, tokenAbi, 'allowance', [session.account, spender]);
+  const allowance = await read(token, tokenAbi, 'allowance', [session.account, spender], blockNumber);
   if (allowance < amount) {
-    await write(session, onProgress, `Approve demo ${label}`, token, tokenAbi, 'approve', [spender, amount]);
+    const receipt = await write(session, onProgress, `Approve demo ${label}`, token, tokenAbi, 'approve',
+      [spender, amount], blockNumber);
+    blockNumber = receipt.blockNumber;
   }
+  return blockNumber;
 }
 
 export async function performAction(action, round, session, onProgress, targetTick) {
-  const vault = (fn, args = []) => write(session, onProgress, labels[action], round.address, vaultAbi, fn, args);
+  const vault = (fn, args = [], blockNumber) =>
+    write(session, onProgress, labels[action], round.address, vaultAbi, fn, args, blockNumber);
   const center = (round.terms[0] + round.terms[1]) / 2;
   const cap = round.terms[6];
   if (action === 'fundTreasury') {
-    await enableToken(session, onProgress, CONFIG.weth, 'WETH', round.address, 2n * budgets.weth);
-    await enableToken(session, onProgress, CONFIG.usdc, 'USDC', round.address, 2n * budgets.usdc + cap);
-    return vault('fundTreasury', round.wethIs0 ? [budgets.weth, budgets.usdc] : [budgets.usdc, budgets.weth]);
+    const wethBlock = await enableToken(session, onProgress, CONFIG.weth, 'WETH', round.address, 2n * budgets.weth);
+    const usdcBlock = await enableToken(session, onProgress, CONFIG.usdc, 'USDC', round.address, 2n * budgets.usdc + cap, wethBlock);
+    return vault('fundTreasury', round.wethIs0 ? [budgets.weth, budgets.usdc] : [budgets.usdc, budgets.weth], usdcBlock);
   }
   if (action === 'fundBond') {
-    await enableToken(session, onProgress, CONFIG.usdc, 'USDC', round.address, cap);
-    return vault('fundBond');
+    const block = await enableToken(session, onProgress, CONFIG.usdc, 'USDC', round.address, cap);
+    return vault('fundBond', [], block);
   }
   if (action === 'start') return vault('start', [center - 300, center + 300, 2n * round.terms[4]]);
   if (action === 'refreshQuote') {
@@ -174,8 +186,9 @@ export async function performAction(action, round, session, onProgress, targetTi
     const down = tick >= 200280;
     const limit = await read(CONFIG.factory, factoryAbi, 'sqrtAtTick', [tick + (down ? -60 : 60)]);
     const input = down ? 200_000n * 10n ** 6n : 100n * 10n ** 18n;
-    await enableToken(session, onProgress, down ? CONFIG.usdc : CONFIG.weth, down ? 'USDC' : 'WETH', CONFIG.referenceMarket, input);
-    return write(session, onProgress, labels[action], CONFIG.referenceMarket, referenceAbi, 'swap', [down, input, limit]);
+    const block = await enableToken(session, onProgress, down ? CONFIG.usdc : CONFIG.weth, down ? 'USDC' : 'WETH',
+      CONFIG.referenceMarket, input);
+    return write(session, onProgress, labels[action], CONFIG.referenceMarket, referenceAbi, 'swap', [down, input, limit], block);
   }
   if (action === 'tradeUp' || action === 'tradeDown') {
     const [, current] = await read(CONFIG.stateView, slotAbi, 'getSlot0', [round.poolId]);
@@ -188,9 +201,9 @@ export async function performAction(action, round, session, onProgress, targetTi
     const token = tickFalls ? currency0 : currency1;
     const isUsdc = token.toLowerCase() === CONFIG.usdc;
     const input = isUsdc ? 200_000n * 10n ** 6n : 100n * 10n ** 18n;
-    await enableToken(session, onProgress, token, isUsdc ? 'USDC' : 'WETH', CONFIG.poolActions, input);
+    const block = await enableToken(session, onProgress, token, isUsdc ? 'USDC' : 'WETH', CONFIG.poolActions, input);
     return write(session, onProgress, labels[action], CONFIG.poolActions, swapAbi, 'swap',
-      [{ currency0, currency1, fee, tickSpacing, hooks }, tickFalls, input, limit]);
+      [{ currency0, currency1, fee, tickSpacing, hooks }, tickFalls, input, limit], block);
   }
   return vault(action);
 }

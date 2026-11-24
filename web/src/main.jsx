@@ -197,7 +197,7 @@ function App() {
   }
 
   const available = liveRound && !loadError ? actionsFor(liveRound, session?.account, time) : [];
-  const hashLink = hash ? <Explorer type="tx" value={hash}>View transaction</Explorer> : null;
+  const hashLink = hash ? <Explorer type="tx" value={hash}>View submitted transaction</Explorer> : null;
 
   return <>
     <header className="site-header">
