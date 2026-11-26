@@ -99,7 +99,7 @@ afterEach(async () => {
 
 it('starts on the landing page with both verified results and directs visitors to their trials', async () => {
   await start('/');
-  shown('Prove the range.');
+  shown('Prove a better');
   shown('How a trial works');
   shown('Frequently asked questions');
   expect(document.querySelector('a.home-button-primary').getAttribute('href')).toBe('./?view=terminal');
@@ -113,7 +113,17 @@ it('starts on the landing page with both verified results and directs visitors t
     expect(reports[i].querySelector('a').search).toBe('?round=' + round.vault);
     expect(reports[i].querySelector('a[target="_blank"]').href).toBe('https://sepolia.uniscan.xyz/tx/' + round.settlement);
   }
-  expect(document.querySelector('.hero-receipt a').search).toBe('?round=' + proof.addresses.LOSS_ROUND);
+  const preview = document.querySelector('.hero-receipt');
+  expect(preview.querySelector('a').search).toBe('?round=' + proof.addresses.LOSS_ROUND);
+  expect(preview.textContent).toContain('6 recorded Uniswap v4 swaps');
+  expect(preview.querySelector('.preview-price .negative').textContent).toBe('-5.26%');
+  await click('curator');
+  expect(query('curator').getAttribute('aria-pressed')).toBe('true');
+  expect(preview.querySelector('a').search).toBe('?round=' + proof.addresses.WIN_ROUND);
+  expect(preview.textContent).toContain('17 recorded Uniswap v4 swaps');
+  expect(preview.textContent).toContain('Paid to curator');
+  await click('treasury');
+  expect(preview.textContent).toContain('Paid to treasury');
   expect(document.querySelector('.home-footer a[href*="/address/"]').href).toBe('https://sepolia.uniscan.xyz/address/' + proof.factory_trial.factory);
   const faq = document.querySelector('details');
   await act(async () => faq.querySelector('summary').click());

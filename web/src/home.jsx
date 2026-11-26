@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Brand, DOCS } from './branding.jsx';
-import dragon from './dragon-terminal.jpg';
+import archive from './market-archive.json';
 import proof from './proof.json';
 import './style.css';
 import './home.css';
@@ -9,6 +9,9 @@ import './home.css';
 const terminal = './?view=terminal';
 const explorer = 'https://sepolia.uniscan.xyz';
 const amount = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const priceAxis = new Intl.NumberFormat('en-US');
+const marketTime = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC' });
+const change = new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const scenarios = [
   { result: proof.rounds[0], title: 'Curator earns', recipient: 'curator', sign: '+', tone: 'positive' },
   { result: proof.rounds[1], title: 'Treasury claims', recipient: 'treasury', sign: '−', tone: 'negative' }
@@ -31,37 +34,91 @@ function HomeNav() {
     <div className="home-wrap home-nav">
       <Brand />
       <nav aria-label="Main navigation">
-        <a href="#protocol">Protocol</a><a href="#results">Results</a><a href="#faq">FAQ</a>
+        <a href="#protocol">How it works</a><a href="#results">Trial results</a><a href="#faq">FAQ</a>
         <a href={DOCS} target="_blank" rel="noreferrer">Docs <span aria-hidden="true">↗</span></a>
       </nav>
-      <a className="home-button home-button-outline" href={terminal}>Open terminal <span aria-hidden="true">↗</span></a>
+      <a className="home-button home-button-dark" href={terminal}>Open terminal <span aria-hidden="true">↗</span></a>
     </div>
   </header>;
 }
 
-function Hero() {
-  const { result, sign, tone } = scenarios[1];
-  return <section className="home-hero" aria-labelledby="home-title">
-    <div className="home-wrap hero-grid">
-      <img className="hero-art" src={dragon} alt="" fetchPriority="high" width="1280" height="853" />
-      <div className="hero-copy">
-        <span className="home-network"><span aria-hidden="true" /> Uniswap v4 on Unichain Sepolia</span>
-        <h1 id="home-title">Prove the range.<br /><em>Settle on-chain.</em></h1>
-        <p>Test a curator’s rebalance against the original liquidity position. Measure both at the same price, with the curator’s bond on the line.</p>
-        <div className="home-cta">
-          <a className="home-button home-button-primary" href={terminal}>Launch terminal <span aria-hidden="true">↗</span></a>
-          <a className="home-button home-button-outline" href="#results">See settled trials <span aria-hidden="true">↓</span></a>
+function RecordedChart({ data }) {
+  const first = data.trades[0].time;
+  const last = data.trades.at(-1).time;
+  const prices = [data.openingPrice, ...data.trades.map(trade => trade.spot)];
+  const low = Math.floor(Math.min(...prices) / 50) * 50;
+  const high = Math.ceil(Math.max(...prices) / 50) * 50;
+  const levels = Array.from({ length: 1 + (high - low) / 50 }, (_, index) => high - 50 * index);
+  const points = data.trades.map(({ time, spot }) => ({
+    left: `${2 + 96 * (time - first) / (last - first)}%`,
+    top: `${100 * (high - spot) / (high - low)}%`
+  }));
+  const upper = points.map(({ left, top }) => `${left} ${top}`).join(', ');
+  const lower = [...points].reverse().map(({ left, top }) => `${left} calc(${top} + 2px)`).join(', ');
+
+  return <figure className="preview-chart" aria-label="Recorded WETH pool price after each swap">
+    <div className="preview-chart-area" aria-hidden="true">
+      <div className="preview-gridlines">{levels.map(level => <span key={level} />)}</div>
+      <div className="preview-chart-fill" style={{ clipPath: `polygon(${upper}, 98% 100%, 2% 100%)` }} />
+      <div className="preview-chart-line" style={{ clipPath: `polygon(${upper}, ${lower})` }} />
+      {points.map((point, index) => <i key={index} style={point} />)}
+    </div>
+    <div className="preview-price-axis" aria-hidden="true">{levels.map(level => <span key={level}>{priceAxis.format(level)}</span>)}</div>
+    <div className="preview-time-axis" aria-hidden="true"><span>{marketTime.format(first * 1000)}</span><span>{marketTime.format(last * 1000)} UTC</span></div>
+    <figcaption>{data.trades.length} recorded Uniswap v4 swaps<span className="sr-only">. First observed price {amount.format(data.trades[0].spot)} and final observed price {amount.format(data.spot)} demo USDC per WETH.</span></figcaption>
+  </figure>;
+}
+
+function TrialPreview() {
+  const [index, select] = useState(1);
+  const { result, recipient, sign, tone } = scenarios[index];
+  const data = archive[result.vault.toLowerCase()];
+  const priceChange = (data.spot - data.openingPrice) / data.openingPrice;
+
+  return <aside className="hero-receipt" aria-label="Recorded trial preview">
+    <div className="preview-header">
+      <div className="preview-instrument">
+        <span className="pair-icons" aria-hidden="true"><i>♦</i><i>$</i></span>
+        <div><strong>WETH / USDC</strong><span>Recorded market</span></div>
+      </div>
+      <span className="home-settled"><i aria-hidden="true" /> Settled</span>
+    </div>
+    <div className="preview-body">
+      <div className="preview-overview">
+        <div className="preview-price">
+          <strong>{amount.format(data.spot)}</strong><span className={priceChange < 0 ? 'negative' : 'neutral'}>{change.format(priceChange)}</span>
+          <small>Closing pool price · demo USDC</small>
+        </div>
+        <div className="preview-tabs" role="group" aria-label="Recorded trials">
+          {scenarios.map(({ recipient: role }, i) => <button key={role} type="button" aria-pressed={index === i} onClick={() => select(i)}>{role}</button>)}
         </div>
       </div>
-      <aside className="hero-receipt" aria-label="Recorded treasury trial">
-        <div className="hero-receipt-head"><span>WETH / USDC</span><span className="home-settled"><i aria-hidden="true" /> Settled</span></div>
-        <dl>
-          <div><dt>Range vs. benchmark</dt><dd className={tone}>{sign}{delta(result)}</dd></div>
-          <div><dt>Paid to treasury</dt><dd>{amount.format(Number(result.payment_usdc))}</dd></div>
-        </dl>
-        <a href={`./?round=${result.vault}`}>Open recorded trial <span aria-hidden="true">↗</span></a>
-        <span className="hero-units">Demo USDC</span>
-      </aside>
+      <RecordedChart data={data} />
+    </div>
+    <div className="preview-footer">
+      <dl aria-live="polite">
+        <div><dt>Vs. original range</dt><dd className={tone}>{sign}{delta(result)} <small>USDC</small></dd></div>
+        <div><dt>Paid to {recipient}</dt><dd>{amount.format(Number(result.payment_usdc))} <small>USDC</small></dd></div>
+      </dl>
+      <a href={`./?round=${result.vault}`}>Open recorded trial <span aria-hidden="true">↗</span></a>
+    </div>
+  </aside>;
+}
+
+function Hero() {
+  return <section className="home-hero" aria-labelledby="home-title">
+    <div className="home-wrap hero-grid">
+      <div className="hero-copy">
+        <span className="home-network"><span aria-hidden="true" /> Uniswap v4 · Unichain Sepolia</span>
+        <h1 id="home-title">Prove a better<br /><em>liquidity range.</em></h1>
+        <p>Run a bonded rebalance against the range it replaces. Compare both positions at the same price and settle the performance payment on-chain.</p>
+        <div className="home-cta">
+          <a className="home-button home-button-primary" href={terminal}>Launch terminal <span aria-hidden="true">↗</span></a>
+          <a className="home-button home-button-outline" href="#results">Explore trial results <span aria-hidden="true">↓</span></a>
+        </div>
+        <p className="wallet-note">Open a recorded trial without connecting a wallet.</p>
+      </div>
+      <TrialPreview />
     </div>
   </section>;
 }
@@ -70,10 +127,10 @@ function Protocol() {
   return <>
     <div className="home-specs">
       <dl className="home-wrap">
-        <div><dt>Live positions per trial</dt><dd>2 positions</dd></div>
+        <div><dt>Liquidity pool</dt><dd>Uniswap v4</dd></div>
+        <div><dt>Settlement price</dt><dd>Uniswap v3 TWAP</dd></div>
         <div><dt>Demo trial duration</dt><dd>60 seconds</dd></div>
-        <div><dt>Performance share</dt><dd>20%</dd></div>
-        <div><dt>Performance payment cap</dt><dd>100 demo USDC</dd></div>
+        <div><dt>Performance share</dt><dd>20% of the difference</dd></div>
       </dl>
     </div>
     <section className="home-wrap home-section" id="protocol" aria-labelledby="protocol-title">
@@ -82,7 +139,8 @@ function Protocol() {
         <p>A Uniswap v4 hook keeps the two positions in the same pool. Their closing value determines who gets paid.</p>
       </div>
       <ol className="protocol-steps">
-        {steps.map(({ role, title, detail }) => <li key={role}>
+        {steps.map(({ role, title, detail }, i) => <li key={role}>
+          <div className="step-number" aria-hidden="true">0{i + 1}</div>
           <span>{role}</span><h3>{title}</h3><p>{detail}</p>
         </li>)}
       </ol>
@@ -131,18 +189,27 @@ function FAQ() {
   </section>;
 }
 
+function TerminalCallout() {
+  return <section className="home-wrap terminal-callout" aria-labelledby="terminal-callout-title">
+    <div>
+      <h2 id="terminal-callout-title">Open the RangeBond terminal</h2>
+      <p>Inspect a settlement or create a trial on Unichain Sepolia.</p>
+      <a className="home-button home-button-light" href={terminal}>Launch terminal <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>;
+}
+
 function Home() {
   return <div className="home">
     <a className="home-skip" href="#main">Skip to content</a>
     <HomeNav />
-    <main id="main"><Hero /><Protocol /><Results /><FAQ /></main>
+    <main id="main"><Hero /><Protocol /><Results /><FAQ /><TerminalCallout /></main>
     <footer className="home-footer">
       <div className="home-wrap">
         <div className="home-footer-brand"><Brand /><p>Uniswap v4 testnet deployment</p></div>
         <div className="home-footer-links">
           <a href={DOCS} target="_blank" rel="noreferrer">Developer docs <span aria-hidden="true">↗</span></a>
           <a href={`${explorer}/address/${proof.factory_trial.factory}`} target="_blank" rel="noreferrer">Factory contract <span aria-hidden="true">↗</span></a>
-          <a className="home-button home-button-primary" href={terminal}>Launch terminal <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </footer>
