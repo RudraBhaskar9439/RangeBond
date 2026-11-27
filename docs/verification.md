@@ -66,7 +66,7 @@ The [README](../README.md#run-it-locally) installs the pinned dependencies. The 
 | **Fund treasury**, **Post curator bond**, **Move trial range** | Role gates, exact token approvals and phase progression. |
 | **Push WETH price up/down**, **Refresh reference price** | Correct price direction for either currency ordering, bounded swaps, separate reference market. |
 | **Settle trial**, **Cancel trial**, **Close expired trial**, **Claim funds** | Settlement stays visible above the chart with a phase-specific explanation. Available actions follow the settlement window and wallet role. |
-| **Docs**, vault links, settlement and activity links | Point to the canonical repo or the displayed trial’s explorer records. |
+| **Docs**, vault links, settlement and activity links | Docs opens the guided architecture, lifecycle and settlement math. Receipt links point to the displayed trial’s explorer records. |
 
 The [UI tests](../web/tests/app.test.jsx) exercise the rendered controls with a mock wallet and RPC. The [network tests](../web/tests/network.test.js) verify request construction and failure handling. The [fork replay](../web/tests/fork-smoke.mjs) uses the application’s transaction code with independent unlocked local accounts and forked Uniswap state. Production wallet confirmation screens depend on the user’s wallet extension.
 

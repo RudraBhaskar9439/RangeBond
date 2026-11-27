@@ -35,7 +35,7 @@ function HomeNav() {
       <Brand />
       <nav aria-label="Main navigation">
         <a href="#protocol">How it works</a><a href="#results">Trial results</a><a href="#faq">FAQ</a>
-        <a href={DOCS} target="_blank" rel="noreferrer">Docs <span aria-hidden="true">↗</span></a>
+        <a href={DOCS}>Docs</a>
       </nav>
       <a className="home-button home-button-dark" href={terminal}>Open terminal <span aria-hidden="true">↗</span></a>
     </div>
@@ -208,7 +208,7 @@ function Home() {
       <div className="home-wrap">
         <div className="home-footer-brand"><Brand /><p>Uniswap v4 testnet deployment</p></div>
         <div className="home-footer-links">
-          <a href={DOCS} target="_blank" rel="noreferrer">Developer docs <span aria-hidden="true">↗</span></a>
+          <a href={DOCS}>Developer docs</a>
           <a href={`${explorer}/address/${proof.factory_trial.factory}`} target="_blank" rel="noreferrer">Factory contract <span aria-hidden="true">↗</span></a>
         </div>
       </div>

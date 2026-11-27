@@ -120,13 +120,15 @@ function MarketChart({ data, error, address }) {
   return <section className="panel market-chart" aria-labelledby="market-chart-title">
     <div className="market-chart-head">
       <h2 id="market-chart-title">Market chart</h2>
-      <div className="chart-toggle" role="group" aria-label="Candle interval">
-        {INTERVALS.map(interval => <button key={interval} type="button" aria-pressed={seconds === interval} onClick={() => setSeconds(interval)}>
-          {interval === 60 ? '1m' : `${interval}s`}
-        </button>)}
-      </div>
-      <div className="chart-toggle" role="group" aria-label="Price display">
-        {['Candles', 'Line'].map(display => <button key={display} type="button" aria-pressed={mode === display} onClick={() => setMode(display)}>{display}</button>)}
+      <div className="chart-controls">
+        <div className="chart-toggle" role="group" aria-label="Candle interval">
+          {INTERVALS.map(interval => <button key={interval} type="button" aria-pressed={seconds === interval} onClick={() => setSeconds(interval)}>
+            {interval === 60 ? '1m' : `${interval}s`}
+          </button>)}
+        </div>
+        <div className="chart-toggle" role="group" aria-label="Price display">
+          {['Candles', 'Line'].map(display => <button key={display} type="button" aria-pressed={mode === display} onClick={() => setMode(display)}>{display}</button>)}
+        </div>
       </div>
     </div>
     {error && <p className="market-warning" role="status">Swap feed unavailable. {error}</p>}
@@ -146,14 +148,16 @@ function MarketChart({ data, error, address }) {
 function TradeTape({ trades }) {
   return <section className="panel trade-tape" aria-labelledby="trade-tape-title">
     <div className="tape-heading"><h2 id="trade-tape-title">Recent trades</h2><span>{trades.length} {trades.length === 1 ? 'swap' : 'swaps'} in feed</span></div>
-    {trades.length > 0 ? <table>
-      <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Side</th><th scope="col">Price</th><th scope="col">USDC</th></tr></thead>
-      <tbody>{trades.slice(-12).reverse().map(trade => <tr key={`${trade.hash}:${trade.index}`}>
-        <td><a href={`${EXPLORER}/tx/${trade.hash}`} target="_blank" rel="noreferrer" aria-label={`View swap at ${clock.format(trade.time * 1000)} UTC`}>
-          {clock.format(trade.time * 1000)} <span aria-hidden="true">↗</span></a></td>
-        <td className={trade.side.toLowerCase()}>{trade.side}</td><td>{money(trade.execution)}</td><td>{money(trade.volume)}</td>
-      </tr>)}</tbody>
-    </table> : <p className="tape-empty">Swaps for this trial will appear here.</p>}
+    {trades.length > 0 ? <div className="tape-scroll" tabIndex={0} role="region" aria-label="Recent trade table">
+      <table>
+        <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Side</th><th scope="col">Price</th><th scope="col">USDC</th></tr></thead>
+        <tbody>{trades.slice(-12).reverse().map(trade => <tr key={`${trade.hash}:${trade.index}`}>
+          <td><a href={`${EXPLORER}/tx/${trade.hash}`} target="_blank" rel="noreferrer" aria-label={`View swap at ${clock.format(trade.time * 1000)} UTC`}>
+            {clock.format(trade.time * 1000)} <span aria-hidden="true">↗</span></a></td>
+          <td className={trade.side.toLowerCase()}>{trade.side}</td><td>{money(trade.execution)}</td><td>{money(trade.volume)}</td>
+        </tr>)}</tbody>
+      </table>
+    </div> : <p className="tape-empty">Swaps for this trial will appear here.</p>}
   </section>;
 }
 
@@ -175,10 +179,14 @@ export function MarketWorkspace({ address, round, revision, controls, comparison
     <InstrumentBar data={data} recorded={recorded} />
     {controls}
     <div className="terminal-dashboard">
-      <MarketChart key={address} data={data} error={error} address={address} />
-      {settlement}
-      <TradeTape trades={data?.trades ?? emptyTrades} />
-      <PositionsDock key={address} comparison={comparison} history={history} />
+      <div className="terminal-primary">
+        <MarketChart key={address} data={data} error={error} address={address} />
+        <PositionsDock key={address} comparison={comparison} history={history} />
+      </div>
+      <aside className="terminal-sidebar" aria-label="Settlement and trade activity">
+        {settlement}
+        <TradeTape trades={data?.trades ?? emptyTrades} />
+      </aside>
     </div>
   </div>;
 }

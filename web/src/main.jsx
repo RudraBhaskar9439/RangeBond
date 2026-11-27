@@ -207,7 +207,7 @@ function App() {
         <nav aria-label="Main navigation">
           <button aria-current={mode === 'rounds' || undefined} onClick={() => setMode('rounds')}>Terminal</button>
           <button aria-current={mode === 'create' || undefined} onClick={() => setMode('create')}>New trial</button>
-          <a href={DOCS} target="_blank" rel="noreferrer">Docs <IconArrow diagonal /></a>
+          <a href={DOCS}>Docs</a>
         </nav>
         <div className="header-controls">
           <span className="network-tag"><i />Unichain Sepolia</span>

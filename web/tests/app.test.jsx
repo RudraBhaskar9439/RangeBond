@@ -107,6 +107,7 @@ it('starts on the landing page with both verified results and directs visitors t
   expect(document.querySelector('nav a[href="#protocol"]').hash).toBe('#protocol');
   expect(document.querySelector('nav a[href="#results"]').hash).toBe('#results');
   expect(document.querySelector('nav a[href="#faq"]').hash).toBe('#faq');
+  expect(document.querySelector('nav a[href="./?view=docs"]').textContent).toBe('Docs');
   const reports = document.querySelectorAll('.result-card');
   expect(reports).toHaveLength(2);
   for (const [i, round] of proof.rounds.entries()) {
@@ -131,6 +132,35 @@ it('starts on the landing page with both verified results and directs visitors t
   shown('RangeBond runs on Unichain Sepolia');
 });
 
+it('opens the dedicated docs, connects every section, and links to verifiable trial evidence', async () => {
+  await start('/?view=docs');
+  expect(document.title).toBe('RangeBond Docs · Architecture and trial guide');
+  shown('RangeBond documentation');
+  shown('Uniswap v4 PoolManager');
+  shown('Uniswap v3 price adapter');
+  shown('payment = min(20%');
+  expect(document.querySelector('figure[aria-label="RangeBond contract architecture"]')).toBeTruthy();
+  for (const link of document.querySelectorAll('nav[aria-label="On this page"] a')) {
+    expect(document.getElementById(link.hash.slice(1))).toBeTruthy();
+  }
+  expect(document.querySelectorAll('#lifecycle tbody tr')).toHaveLength(6);
+  expect(document.querySelector('#quickstart a').search).toBe('?round=' + proof.addresses.LOSS_ROUND);
+  expect(document.querySelectorAll('.docs-receipts a[target="_blank"]')).toHaveLength(3);
+  expect(document.querySelector(`.docs-receipts a[href$="${proof.factory_trial.settlement}"]`)).toBeTruthy();
+  expect(rpc.readRound).not.toHaveBeenCalled();
+});
+
+it('scrolls to the architecture when it is opened through a shared section link', async () => {
+  const scroll = vi.fn();
+  HTMLElement.prototype.scrollIntoView = scroll;
+  try {
+    await start('/?view=docs#architecture');
+    expect(scroll.mock.instances[0].id).toBe('architecture');
+  } finally {
+    delete HTMLElement.prototype.scrollIntoView;
+  }
+});
+
 it('presents both verifiable demo results, using archive data during a Sepolia outage', async () => {
   rpc.readRound.mockRejectedValue(Error('RPC unavailable'));
   await start('/?view=terminal');
@@ -147,7 +177,7 @@ it('presents both verifiable demo results, using archive data during a Sepolia o
   expect(document.querySelectorAll('.trial-progress li.complete')).toHaveLength(4);
   expect(document.querySelector('a[href$="' + proof.rounds[1].settlement + '"]')).toBeTruthy();
   expect(document.querySelector('a[aria-label="RangeBond home"]').getAttribute('href')).toBe('./');
-  expect(document.querySelector('nav a').href).toBe('https://github.com/RudraBhaskar9439/rangebond#reviewer-guide');
+  expect(document.querySelector('nav a').search).toBe('?view=docs');
   for (const hash of [proof.rounds[1].rebalance, proof.rounds[1].settlement, proof.rounds[1].payee_claim]) {
     expect(document.querySelector('.activity a[href$="' + hash + '"]')).toBeTruthy();
   }

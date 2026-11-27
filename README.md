@@ -4,7 +4,7 @@
 
 RangeBond is a Unichain Sepolia project for UHI11’s **Active Management & Curation** theme, under **Performance & Strategy Hooks**. A treasury funds two matching concentrated-liquidity positions. A curator posts a bond and reranges one position. The original position stays live in the same pool as the benchmark. At settlement both positions are closed, marked at the same Uniswap v3 reference price, and compared. The curator earns a share of the improvement or pays a share of the shortfall from the bond.
 
-[RangeBond website](https://rangebond.vercel.app/) · [Open the terminal](https://rangebond.vercel.app/?view=terminal) · [Uniswap integration](Uniswap.md) · [Verification](docs/verification.md) · [Uniswap feedback](feedback.md)
+[RangeBond website](https://rangebond.vercel.app/) · [Open the terminal](https://rangebond.vercel.app/?view=terminal) · [Product docs](https://rangebond.vercel.app/?view=docs) · [Architecture](docs/architecture.md) · [Uniswap integration](Uniswap.md) · [Verification](docs/verification.md) · [Uniswap feedback](feedback.md)
 
 The site uses the public Unichain Sepolia testnet contracts. Use the local instructions below to run the frontend from this repository.
 
