@@ -22,7 +22,7 @@ vi.mock('viem', async importOriginal => {
   };
 });
 
-import { encodeAbiParameters, encodeEventTopics, parseAbiItem } from 'viem';
+import { BaseError, ResourceNotFoundRpcError, encodeAbiParameters, encodeEventTopics, parseAbiItem } from 'viem';
 import { blockTime, CONFIG, connect, createTrial, performAction, readRound } from '../src/network.js';
 import { targetTick } from '../src/model.js';
 
@@ -144,6 +144,55 @@ it('uses a freshly confirmed USDC approval even if latest would fail the funding
   await performAction('fundTreasury', base, session, progress, targetTick);
   expect(mock.writeContract.mock.calls.map(([req]) => req.functionName)).toEqual(['approve','fundTreasury']);
   expect(mock.writeContract.mock.lastCall[0]).not.toHaveProperty('blockNumber');
+});
+
+const missingBlock = () => new BaseError('A contract call failed', {
+  cause: new ResourceNotFoundRpcError(Error('block not found'))
+});
+
+it('retries indexing delays after the curator mint and approval without submitting duplicate transactions', async () => {
+  mock.readContract.mockResolvedValueOnce(0n).mockRejectedValueOnce(missingBlock()).mockResolvedValueOnce(0n);
+  mock.receipt.mockResolvedValueOnce({ status: 'success', blockNumber: 101n })
+    .mockResolvedValueOnce({ status: 'success', blockNumber: 102n });
+  mock.simulateContract.mockImplementation(async request => {
+    if (request.functionName === 'fundBond' && mock.simulateContract.mock.calls.length === 3) {
+      throw missingBlock();
+    }
+    return { request };
+  });
+
+  await performAction('fundBond', base, session, progress, targetTick);
+
+  expect(mock.readContract.mock.calls.map(([request]) => request.blockNumber)).toEqual([undefined, 101n, 101n]);
+  expect(mock.simulateContract.mock.calls.map(([request]) => [request.functionName, request.blockNumber]))
+    .toEqual([['mint', undefined], ['approve', 101n], ['fundBond', 102n], ['fundBond', 102n]]);
+  expect(mock.writeContract.mock.calls.map(([request]) => request.functionName)).toEqual(['mint', 'approve', 'fundBond']);
+});
+
+it('stops on a contract rejection without retrying the confirmed block', async () => {
+  mock.readContract.mockResolvedValueOnce(100_000_000n).mockResolvedValueOnce(0n);
+  const revert = new BaseError('TRANSFER_FROM_FAILED');
+  mock.simulateContract.mockImplementationOnce(async request => ({ request })).mockRejectedValueOnce(revert);
+
+  await expect(performAction('fundBond', base, session, progress, targetTick)).rejects.toBe(revert);
+  expect(mock.simulateContract).toHaveBeenCalledTimes(2);
+  expect(mock.writeContract.mock.calls.map(([request]) => request.functionName)).toEqual(['approve']);
+});
+
+it('explains an indexing delay that outlasts the retry and preserves the confirmed mint', async () => {
+  vi.useFakeTimers();
+  try {
+    mock.readContract.mockResolvedValueOnce(0n).mockRejectedValue(missingBlock());
+    const action = performAction('fundBond', base, session, progress, targetTick);
+    await Promise.all([
+      expect(action).rejects.toThrow('still indexing the last confirmed transaction'),
+      vi.runAllTimersAsync()
+    ]);
+    expect(mock.readContract).toHaveBeenCalledTimes(7);
+    expect(mock.writeContract.mock.calls.map(([request]) => request.functionName)).toEqual(['mint']);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('encodes a single rerange and each terminal action', async () => {

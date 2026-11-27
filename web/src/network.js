@@ -1,5 +1,5 @@
 import {
-  createPublicClient, createWalletClient, custom, decodeEventLog, encodePacked, getCreate2Address,
+  BaseError, ResourceNotFoundRpcError, createPublicClient, createWalletClient, custom, decodeEventLog, encodePacked, getCreate2Address,
   http, keccak256, parseAbi, parseAbiItem
 } from 'viem';
 import { unichainSepolia } from 'viem/chains';
@@ -73,8 +73,29 @@ const swapAbi = [parseAbiItem(
 
 export const chain = unichainSepolia;
 const client = createPublicClient({ chain, transport: http('https://sepolia.unichain.org', { timeout: 14000, retryCount: 1, batch: true }) });
+
+async function readConfirmedState(blockNumber, request) {
+  if (blockNumber === undefined) return request();
+
+  // A receipt can arrive before the RPC serving eth_call can read that block.
+  // Retry the same block so a fallback to an older latest block cannot hide an approval.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await request();
+    } catch (error) {
+      if (!(error instanceof BaseError) || !error.walk(cause => cause instanceof ResourceNotFoundRpcError)) {
+        throw error;
+      }
+      if (attempt === 5) {
+        throw new Error('Unichain Sepolia is still indexing the last confirmed transaction. Wait a few seconds and retry this action.', { cause: error });
+      }
+      await new Promise(resolve => setTimeout(resolve, 250 * 2 ** attempt));
+    }
+  }
+}
+
 const read = (address, abi, functionName, args = [], blockNumber) =>
-  client.readContract({ address, abi, functionName, args, blockNumber });
+  readConfirmedState(blockNumber, () => client.readContract({ address, abi, functionName, args, blockNumber }));
 export const blockTime = async () => Number((await client.getBlock()).timestamp);
 
 export async function connect(provider) {
@@ -118,9 +139,8 @@ export async function readRound(address, knownDemo) {
 
 async function write(session, onProgress, label, address, abi, functionName, args = [], blockNumber) {
   onProgress(`${label} · checking on Sepolia`);
-  const { request: { blockNumber: _simulationBlock, ...request } } = await client.simulateContract({
-    account: session.account, address, abi, functionName, args, blockNumber
-  });
+  const { request: { blockNumber: _simulationBlock, ...request } } = await readConfirmedState(blockNumber,
+    () => client.simulateContract({ account: session.account, address, abi, functionName, args, blockNumber }));
   onProgress(`${label} · review in your wallet`);
   const hash = await session.wallet.writeContract(request);
   onProgress(`${label} · confirming on Sepolia`, hash);
