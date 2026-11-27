@@ -180,8 +180,8 @@ export function MarketWorkspace({ address, round, revision, controls, comparison
     {controls}
     <div className="terminal-dashboard">
       <div className="terminal-primary">
-        <MarketChart key={address} data={data} error={error} address={address} />
-        <PositionsDock key={address} comparison={comparison} history={history} />
+        <MarketChart key={`chart:${address}`} data={data} error={error} address={address} />
+        <PositionsDock key={`positions:${address}`} comparison={comparison} history={history} />
       </div>
       <aside className="terminal-sidebar" aria-label="Settlement and trade activity">
         {settlement}

@@ -185,6 +185,8 @@ it('presents both verifiable demo results, using archive data during a Sepolia o
   shown('12.94');
   shown('Paid to the curator');
   shown('Trading fees');
+  expect(document.querySelectorAll('.market-chart')).toHaveLength(1);
+  expect(document.querySelectorAll('.positions-dock')).toHaveLength(1);
   expect(new URL(window.location.href).searchParams.get('round')).toBe(proof.addresses.WIN_ROUND);
   await click('New trial');
   shown('Create a bonded trial');
