@@ -74,28 +74,28 @@ const swapAbi = [parseAbiItem(
 export const chain = unichainSepolia;
 const client = createPublicClient({ chain, transport: http('https://sepolia.unichain.org', { timeout: 14000, retryCount: 1, batch: true }) });
 
-async function readConfirmedState(blockNumber, request) {
-  if (blockNumber === undefined) return request();
+const isUnavailable = error =>
+  error instanceof BaseError && Boolean(error.walk(cause => cause instanceof ResourceNotFoundRpcError));
 
-  // A receipt can arrive before the RPC serving eth_call can read that block.
-  // Retry the same block so a fallback to an older latest block cannot hide an approval.
+async function retryLookup(request, unavailableMessage) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await request();
     } catch (error) {
-      if (!(error instanceof BaseError) || !error.walk(cause => cause instanceof ResourceNotFoundRpcError)) {
-        throw error;
-      }
-      if (attempt === 5) {
-        throw new Error('Unichain Sepolia is still indexing the last confirmed transaction. Wait a few seconds and retry this action.', { cause: error });
-      }
+      if (!isUnavailable(error)) throw error;
+      if (attempt === 5) throw new Error(unavailableMessage, { cause: error });
       await new Promise(resolve => setTimeout(resolve, 250 * 2 ** attempt));
     }
   }
 }
 
+// Keep an explicit block across retries so a lagging node cannot hide a confirmed approval.
+const readState = (blockNumber, request) => retryLookup(request, blockNumber === undefined
+  ? 'Unichain Sepolia could not load the current contract state. Wait a few seconds and retry this action.'
+  : 'Unichain Sepolia is still indexing the last confirmed transaction. Wait a few seconds and retry this action.');
+
 const read = (address, abi, functionName, args = [], blockNumber) =>
-  readConfirmedState(blockNumber, () => client.readContract({ address, abi, functionName, args, blockNumber }));
+  readState(blockNumber, () => client.readContract({ address, abi, functionName, args, blockNumber }));
 export const blockTime = async () => Number((await client.getBlock()).timestamp);
 
 export async function connect(provider) {
@@ -139,12 +139,22 @@ export async function readRound(address, knownDemo) {
 
 async function write(session, onProgress, label, address, abi, functionName, args = [], blockNumber) {
   onProgress(`${label} · checking on Sepolia`);
-  const { request: { blockNumber: _simulationBlock, ...request } } = await readConfirmedState(blockNumber,
+  const { request: { blockNumber: _simulationBlock, ...request } } = await readState(blockNumber,
     () => client.simulateContract({ account: session.account, address, abi, functionName, args, blockNumber }));
   onProgress(`${label} · review in your wallet`);
-  const hash = await session.wallet.writeContract(request);
+  let hash;
+  try {
+    hash = await session.wallet.writeContract(request);
+  } catch (error) {
+    if (!isUnavailable(error)) throw error;
+    throw new Error(`${label}: your wallet could not confirm submission. Check your wallet activity before retrying.`, { cause: error });
+  }
   onProgress(`${label} · confirming on Sepolia`, hash);
-  const receipt = await client.waitForTransactionReceipt({ hash, timeout: 120000 });
+  const deadline = Date.now() + 120_000;
+  const receipt = await retryLookup(
+    () => client.waitForTransactionReceipt({ hash, timeout: Math.max(1, deadline - Date.now()) }),
+    `${label} was submitted. Sepolia has not returned its receipt. Check the submitted transaction before retrying.`
+  );
   if (receipt.status !== 'success') throw Error(`${label} reverted on chain.`);
   return receipt;
 }

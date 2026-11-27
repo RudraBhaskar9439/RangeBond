@@ -169,6 +169,41 @@ it('retries indexing delays after the curator mint and approval without submitti
   expect(mock.writeContract.mock.calls.map(([request]) => request.functionName)).toEqual(['mint', 'approve', 'fundBond']);
 });
 
+it('keeps checking the same submitted approval when its receipt is temporarily unavailable', async () => {
+  const approvalHash = '0x' + 'cd'.repeat(32);
+  mock.readContract.mockResolvedValueOnce(100_000_000n).mockResolvedValueOnce(0n);
+  mock.writeContract.mockResolvedValueOnce(approvalHash);
+  mock.receipt.mockRejectedValueOnce(missingBlock()).mockResolvedValueOnce({ status: 'success', blockNumber: 101n });
+
+  await performAction('fundBond', base, session, progress, targetTick);
+
+  expect(mock.receipt.mock.calls.map(([request]) => request.hash)).toEqual([approvalHash, approvalHash, hash]);
+  expect(mock.writeContract.mock.calls.map(([request]) => request.functionName)).toEqual(['approve', 'fundBond']);
+  expect(mock.simulateContract.mock.lastCall[0].blockNumber).toBe(101n);
+});
+
+it('retries an unavailable Sepolia state before asking the wallet to sign', async () => {
+  mock.readContract.mockResolvedValue(100_000_000n).mockRejectedValueOnce(missingBlock());
+  mock.simulateContract.mockRejectedValueOnce(missingBlock());
+
+  await performAction('fundBond', base, session, progress, targetTick);
+
+  expect(mock.readContract).toHaveBeenCalledTimes(3);
+  expect(mock.simulateContract).toHaveBeenCalledTimes(2);
+  expect(mock.writeContract.mock.calls.map(([request]) => request.functionName)).toEqual(['fundBond']);
+});
+
+it('explains a wallet RPC error without automatically resending a transaction', async () => {
+  mock.readContract.mockResolvedValue(100_000_000n);
+  mock.writeContract.mockRejectedValueOnce(missingBlock()).mockRejectedValueOnce(Error('Declined'));
+
+  await expect(performAction('fundBond', base, session, progress, targetTick)).rejects.toThrow('Check your wallet activity');
+  expect(mock.writeContract).toHaveBeenCalledTimes(1);
+  expect(mock.receipt).not.toHaveBeenCalled();
+  await expect(performAction('fundBond', base, session, progress, targetTick)).rejects.toThrow('Declined');
+  expect(mock.writeContract).toHaveBeenCalledTimes(2);
+});
+
 it('stops on a contract rejection without retrying the confirmed block', async () => {
   mock.readContract.mockResolvedValueOnce(100_000_000n).mockResolvedValueOnce(0n);
   const revert = new BaseError('TRANSFER_FROM_FAILED');
