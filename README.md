@@ -79,7 +79,7 @@ Shared contract bytecode and trial getters were checked against the public RPC. 
 
 ## Test evidence
 
-**80 tests passed.** The figures below cover the five first-party Solidity files and ten application JS/JSX modules in the CI coverage scope. [GitHub Actions](https://github.com/RudraBhaskar9439/rangebond/actions/workflows/ci.yml)
+**80 tests passed.** The figures below cover the five first-party Solidity files and ten application JS/JSX modules in the CI coverage scope. [Passing CI run for source revision `eb3778c`](https://github.com/RudraBhaskar9439/rangebond/actions/runs/46017639017) · [CI workflow](.github/workflows/ci.yml)
 
 | Suite | Tests passed | Measured lines | Statements | Branches | Functions |
 | --- | ---: | ---: | ---: | ---: | ---: |
