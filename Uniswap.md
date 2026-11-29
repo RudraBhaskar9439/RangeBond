@@ -1,6 +1,6 @@
 # How RangeBond uses Uniswap
 
-RangeBond uses **Uniswap v4 for the trial and benchmark positions** and **Uniswap v3 for the independent settlement price**. Unichain Sepolia hosts both. The project is a UHI11 Performance & Strategy Hook because the curator’s payout depends on the realized performance of an actual v4 range change.
+RangeBond uses **Uniswap v4 for the trial and benchmark positions** and **Uniswap v3 for the independent settlement price**. Unichain Sepolia hosts both. The project is a UHI11 Performance & Strategy Hook because the curator’s payment depends on the relative marked value of an actual v4 range change.
 
 | Uniswap primitive | Where RangeBond uses it | What it made possible |
 | --- | --- | --- |
@@ -21,15 +21,9 @@ RangeBond uses **Uniswap v4 for the trial and benchmark positions** and **Uniswa
 
 ### On-chain dependencies
 
-| Contract | Unichain Sepolia address |
-| --- | --- |
-| Official Uniswap v4 PoolManager | [0x00B036B58a818B1BC34d502D3fE730Db729e62aC](https://sepolia.uniscan.xyz/address/0x00B036B58a818B1BC34d502D3fE730Db729e62aC) |
-| Official Uniswap v4 StateView | [0xc199f1072a74d4e905aba1a84d9a45e2546b6222](https://sepolia.uniscan.xyz/address/0xc199f1072a74d4e905aba1a84d9a45e2546b6222) |
-| Official Uniswap v3 Factory | [0x1F98431c8aD98523631AE4a59f267346ea31F984](https://sepolia.uniscan.xyz/address/0x1F98431c8aD98523631AE4a59f267346ea31F984) |
-| RangeBond v3 reference pool | [0xd0d21c8372b4e1ec956f4dbe635c02996977dfd8](https://sepolia.uniscan.xyz/address/0xd0d21c8372b4e1ec956f4dbe635c02996977dfd8) |
-| RangeBond v3 price adapter | [0x7417240495A6F8176e861dD22390E8597BB64851](https://sepolia.uniscan.xyz/address/0x7417240495A6F8176e861dD22390E8597BB64851) |
+The [deployment registry](README.md#deployment-addresses) lists the official v4 PoolManager, v4 StateView, v3 Factory, the v3 reference pool and adapter, the demo assets and helpers, and the vault and hook for every documented trial.
 
-RangeBond calls core directly using vault-owned positions. A small project-owned router and v3 market wrapper stage swaps for the testnet demos. The vault applies the escrow and payout rules. [Testnet helpers](test/fixtures) · [Deployment and receipt evidence](docs/verification.md)
+RangeBond calls v4 core directly using vault-owned positions. A project-owned router and v3 market wrapper stage swaps for the testnet demos. The vault applies the escrow and payout rules. [Testnet helpers](test/fixtures) · [Public receipts](docs/verification.md#unichain-sepolia-receipts)
 
 ### Uniswap references
 

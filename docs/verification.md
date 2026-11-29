@@ -1,5 +1,7 @@
 # RangeBond verification
 
+All addresses in the [deployment registry](../README.md#deployment-addresses) use Unichain Sepolia. The [test evidence](../README.md#test-evidence) includes per-file coverage screenshots and the measured totals.
+
 ## Start with three claims
 
 | Claim | Verification path |
@@ -18,7 +20,9 @@ All amounts in the [JSON evidence file](../web/src/proof.json) are decimal strin
 | Treasury claimed | [Hook](https://sepolia.uniscan.xyz/address/0xE37309c92A8B9EDA0D523CBAda0D9f5F12252a20) | [Vault](https://sepolia.uniscan.xyz/address/0xAE4eA57CBe90C76915527d02481C3Fb0d5C6EaeE) | [Move](https://sepolia.uniscan.xyz/tx/0xe7962453ff20e22d4906c10aafae58383e8094c228329799421480a9d6fa47a8) | [Settle](https://sepolia.uniscan.xyz/tx/0x3288b095f5c07bcba8616341cd891548079cbd01ccc5a8316e41397d11eac850) | [Treasury claim](https://sepolia.uniscan.xyz/tx/0x500dd8583f5dde81cabcdce5a52fd783b2c50f84577b826469d76d163a3a4c59) |
 | Factory-created | [Hook](https://sepolia.uniscan.xyz/address/0x256E2e9593BfEAD9c735B9277Cb984eEEe0Dea20) | [Vault](https://sepolia.uniscan.xyz/address/0xaB6Eb6dDd5E1Eb4Fa8Af9801ca7e9A404F0EfBD8) | [Move](https://sepolia.uniscan.xyz/tx/0x8e6d398dc65e21418875719d61d12f2a6cfd42f0929d960d1bc943ce842b61fb) | [Settle](https://sepolia.uniscan.xyz/tx/0x9a9cbb449e0d99adcf350e9ce29c3a8ea8357315794b276d55f6c87ee6c217ac) | [Treasury](https://sepolia.uniscan.xyz/tx/0x4bfe0202d142bf5658df99fa635ff0293c4439d49843bd8582bee0bb6b9b7c84) · [Curator](https://sepolia.uniscan.xyz/tx/0x68c13e2b37c72c1ab908e57fcf09a03cb16acd23c30dcf63af3c2718f57f795f) |
 
-The factory-created round paid the curator **1.577076 demo USDC** and both claim balances reached zero. The app's transaction code exercised creation, funding, trading, the reference refresh, settlement and treasury withdrawal. A separate on-chain demo curator actor funded, moved and claimed. The fork replay below exercises the two roles as independent accounts. [Factory deployment](https://sepolia.uniscan.xyz/tx/0x3c9765f38cb4fa08e2b9cb22e2736323dd6c7ea86d0de109023786d9f840c99e) · [Factory-created round in the app](https://rebalance-warranty.quiet-buddy-9104.chatgpt.site/?round=0xaB6Eb6dDd5E1Eb4Fa8Af9801ca7e9A404F0EfBD8)
+The factory-created round paid the curator **1.577076 demo USDC** and both claim balances reached zero. The app's transaction code exercised creation, funding, trading, the reference refresh, settlement and treasury withdrawal. A separate on-chain demo curator actor funded, moved and claimed. The fork replay below exercises the two roles as independent accounts. [Factory deployment](https://sepolia.uniscan.xyz/tx/0x3c9765f38cb4fa08e2b9cb22e2736323dd6c7ea86d0de109023786d9f840c99e) · [Factory-created round in the app](https://rangebond.vercel.app/?round=0xaB6Eb6dDd5E1Eb4Fa8Af9801ca7e9A404F0EfBD8)
+
+The submission walkthrough created a separate vault and paid the curator **0.633470 demo USDC**. The claim transferred **100.633470**, including the bond. The earlier walkthrough settled successfully with zero performance payment. [Walkthrough creation](https://sepolia.uniscan.xyz/tx/0x192c66df0969802d6b48f8ac0cf02d3a4a78315af70387715d6bab097e5cc585) · [Walkthrough claim](https://sepolia.uniscan.xyz/tx/0x298c1d1b59f5344ea1c3585b1de28d5651db3ab9ba9bf4020735fbdd2e2fbc1b) · [Earlier settlement](https://sepolia.uniscan.xyz/tx/0x4e7e66a0eb3f893d0d018cf7983907ee82c1550be039c54d7f70cee995a951fc)
 
 ### Read the deployed state
 
@@ -40,7 +44,7 @@ Expected values for this vault are phase `3` (Settled), a payment of `1577076` b
 
 ## Verify locally
 
-The [README](../README.md#run-it-locally) installs the pinned dependencies. The Solidity tests use the upstream core contracts locally, including real swap and flash-accounting flows. Fuzz tests cover symmetric capped payouts. The stateful invariant test runs 128 sequences at depth 30 to check solvency and terminal phases.
+The [README](../README.md#run-locally) installs the pinned dependencies. The Solidity tests use the upstream core contracts locally, including real swap and flash-accounting flows. Fuzz tests cover symmetric capped payouts. The stateful invariant test runs 128 sequences at depth 30 to check solvency and terminal phases.
 
 | Feature | Verification |
 | --- | --- |
